@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PingSend — Bulk SMS Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f97316'/%3E%3Cpath d='M24 8l-10 10M24 8l-6 16-3-7-7-3 16-6z' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Sora', sans-serif; }
+    .hide { display: none !important; }
+        :root {
+      --accent: #f97316;
+      --accent-dim: #431407;
+      --bg: #0c0c0f;
+      --surface: #131318;
+      --surface2: #1a1a22;
+      --border: #1f1f2e;
+      --text: #e8e8f0;
+      --muted: #55556a;
+      --muted-light: #94a3b8;
+      --green: #22c55e;
+      --green-bg: #052e16;
+      --green-border: #14532d;
+      --red: #ef4444;
+      --red-bg: #1c0a0a;
+      --red-border: #7f1d1d;
+      --amber: #f59e0b;
+      --amber-bg: #1c1407;
+      --amber-border: #78350f;
+      --blue: #3b82f6;
+      --blue-bg: #0c1a2e;
+      --blue-border: #1e3a5f;
+      --gray-bg: #111827;
+      --gray-border: #1f2937;
+      --phone-bg: #111;
+      --phone-border: #2a2a3a;
+      --phone-inner: #1a1a22;
+      --phone-bubble: #252530;
+      --chart-grid: #1f1f2e;
+      --chart-theme: dark;
+    }
+    :root[data-theme="light"] {
+      --accent: #f97316;
+      --accent-dim: #fff7ed;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --muted-light: #64748b;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --green-border: #bbf7d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --gray-bg: #f8fafc;
+      --gray-border: #e2e8f0;
+      --phone-bg: #f1f5f9;
+      --phone-border: #cbd5e1;
+      --phone-inner: #ffffff;
+      --phone-bubble: #f1f5f9;
+      --chart-grid: #e2e8f0;
+      --chart-theme: light;
+    }
+    body { background: var(--bg); color: var(--text); }
+    ::-webkit-scrollbar { width: 3px; height: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .page-animate { animation: fadeUp 0.28s ease-out forwards; }
+    @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-animate { animation: slideIn 0.25s ease-out forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .mono { font-family: 'Space Mono', monospace; }
+    .accent-glow { box-shadow: 0 0 24px rgba(249,115,22,0.25); }
+    .nav-active { background: linear-gradient(135deg, #f9731615, #f9731605); border: 1px solid #f9731630; color: var(--accent) !important; }
+    .nav-active i { color: var(--accent) !important; }
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      outline: none;
+      font-family: 'Sora', sans-serif;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+    select option { background: var(--surface2); }
+    .kbd { font-family: 'Space Mono', monospace; font-size: 10px; padding: 2px 6px; background: var(--surface2); border-radius: 4px; border: 1px solid var(--border); }
+    @keyframes pulse-dot { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+    .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+    .progress-bar { background: linear-gradient(90deg, var(--accent), #fb923c); border-radius: 99px; height: 3px; }
+    .char-counter { font-family: 'Space Mono', monospace; }
+    .tag-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 99px; font-size: 10px; font-weight: 700; background: var(--surface2); color: var(--muted-light); border: 1px solid var(--border); }
+    .grid-dot-bg { background-image: radial-gradient(circle, #1f1f2e 1px, transparent 1px); background-size: 24px 24px; }
+  </style>
+</head>
+<body>
+<div class="flex flex-col h-screen overflow-hidden">
+
+  <!-- Header -->
+  <header style="background:var(--surface);border-bottom:1px solid var(--border);" class="flex-shrink-0 z-30">
+    <div class="px-5 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-white/5 transition-colors">
+          <i data-lucide="menu" class="w-4 h-4" style="color:var(--muted)"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:var(--accent)">
+            <i data-lucide="send" class="w-3.5 h-3.5 text-white"></i>
+          </div>
+          <span class="font-bold text-base tracking-tight" style="color:var(--text)">Ping<span style="color:var(--accent)">Send</span></span>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 ml-1">
+          <span style="color:var(--border); font-size:18px">|</span>
+          <span id="current-page-label" class="text-xs font-semibold" style="color:var(--muted)">Dashboard</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Credits badge -->
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg" style="background:var(--surface2);border:1px solid var(--border)">
+          <i data-lucide="zap" class="w-3.5 h-3.5" style="color:var(--accent)"></i>
+          <span class="mono text-xs font-bold" style="color:var(--accent)" id="credits-display">4,820</span>
+          <span class="text-xs" style="color:var(--muted)">credits</span>
+        </div>
+        <!-- Notifs -->
+        <div class="relative">
+          <button onclick="toggleNotifs()" class="p-2 rounded-lg hover:bg-white/5 transition-colors relative">
+            <i data-lucide="bell" class="w-4 h-4" style="color:var(--muted)"></i>
+            <span id="notif-badge" class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 text-white text-[8px] font-black rounded-full flex items-center justify-center hide" style="background:var(--accent)">0</span>
+          </button>
+          <div id="notif-dropdown" class="hide absolute right-0 mt-2 w-72 rounded-2xl shadow-2xl z-50 overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="px-4 py-3 flex justify-between items-center" style="border-bottom:1px solid var(--border)">
+              <h3 class="font-bold text-xs" style="color:var(--text)">Notifications</h3>
+              <button onclick="markAllRead()" class="text-[10px] font-bold" style="color:var(--accent)">Mark all read</button>
+            </div>
+            <div id="notif-list" class="max-h-72 overflow-y-auto no-scrollbar"></div>
+          </div>
+        </div>
+                <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors" title="Toggle Theme">
+          <i data-lucide="sun" class="w-4 h-4 hide" id="icon-sun" style="color:var(--muted)"></i>
+          <i data-lucide="moon" class="w-4 h-4" id="icon-moon" style="color:var(--muted)"></i>
+        </button>
+        <!-- Avatar -->
+        <div class="relative">
+          <button onclick="toggleProfile()" class="flex items-center gap-2 pl-3 group hover:opacity-80 transition-all" style="border-left:1px solid var(--border)">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-[10px] font-black" style="background:var(--accent)">AO</div>
+            <div class="hidden md:block text-left">
+              <p class="text-[11px] font-bold leading-none" style="color:var(--text)">Mathew Ekuwam</p>
+              <p class="text-[9px] leading-none mt-0.5" style="color:var(--muted)">Admin</p>
+            </div>
+            <i data-lucide="chevron-down" class="w-3 h-3 ml-1" style="color:var(--muted)"></i>
+          </button>
+          
+          <!-- Profile Dropdown -->
+          <div id="profile-dropdown" class="hide absolute right-0 mt-2 w-48 rounded-2xl shadow-2xl z-50 overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="p-2 space-y-1">
+              <button onclick="navigateTo('settings');toggleProfile()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-white/5 transition-colors" style="color:var(--text)">
+                <i data-lucide="user" class="w-3.5 h-3.5" style="color:var(--muted)"></i> Profile Settings
+              </button>
+              <button onclick="navigateTo('billing');toggleProfile()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-white/5 transition-colors" style="color:var(--text)">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5" style="color:var(--muted)"></i> Billing
+              </button>
+              <div class="h-px mx-2 my-1" style="background:var(--border)"></div>
+              <button onclick="handleLogout()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-red/10 group transition-colors" style="color:#ef4444">
+                <i data-lucide="log-out" class="w-3.5 h-3.5 transition-colors" style="color:#ef4444"></i> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden relative">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-16 lg:w-56 flex-shrink-0 flex flex-col transition-all duration-300 z-20 overflow-hidden no-scrollbar" style="background:var(--surface);border-right:1px solid var(--border)">
+      <div class="p-3 flex-1 overflow-y-auto no-scrollbar">
+        <div id="sidebar-section-main" class="mb-4">
+          <p id="sidebar-label-main" class="hidden lg:block text-[9px] font-black uppercase tracking-[0.15em] px-2 mb-2" style="color:var(--muted)">Main</p>
+        </div>
+        <div id="nav-items" class="space-y-0.5"></div>
+        <div class="mt-4" id="sidebar-section-settings">
+          <p id="sidebar-label-settings" class="hidden lg:block text-[9px] font-black uppercase tracking-[0.15em] px-2 mb-2" style="color:var(--muted)">Config</p>
+          <div id="nav-settings" class="space-y-0.5"></div>
+        </div>
+      </div>
+      <!-- Bottom: usage bar -->
+      <div class="p-3 border-t" style="border-color:var(--border)" id="sidebar-bottom">
+        <div class="hidden lg:block">
+          <div class="flex justify-between mb-1">
+            <span class="text-[9px] font-bold" style="color:var(--muted)">SMS USAGE</span>
+            <span class="mono text-[9px]" style="color:var(--accent)">48%</span>
+          </div>
+          <div class="w-full rounded-full h-1" style="background:var(--border)">
+            <div class="progress-bar" style="width:48%"></div>
+          </div>
+          <p class="text-[9px] mt-1" style="color:var(--muted)">4,820 / 10,000 credits</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 flex flex-col overflow-hidden" style="background:var(--bg)">
+      <div id="main-content" class="flex-1 overflow-y-auto p-5 no-scrollbar page-animate"></div>
+    </main>
+
+    <!-- Mobile Overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 z-10 hide lg:!hidden"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-container" class="fixed inset-0 z-[100] flex items-center justify-center p-4 hide" style="background:rgba(0,0,0,0.8);backdrop-filter:blur(4px)">
+  <div id="modal-content" class="w-full max-w-lg rounded-2xl overflow-hidden page-animate" style="background:var(--surface);border:1px solid var(--border)"></div>
+</div>
+
+<!-- Confirm -->
+<div id="confirm-container" class="fixed inset-0 z-[110] flex items-center justify-center p-4 hide" style="background:rgba(0,0,0,0.8);backdrop-filter:blur(4px)">
+  <div id="confirm-content" class="w-full max-w-sm p-6 rounded-2xl text-center page-animate" style="background:var(--surface);border:1px solid var(--border)"></div>
+</div>
+
+<!-- Toasts -->
+<div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let activeNav = 'dashboard';
+let sidebarOpen = false;
+let userProfile = {};
+let credits = 0;
+
+const mainNav = [
+  { id:'dashboard',  label:'Dashboard',   icon:'layout-dashboard' },
+  { id:'compose',    label:'Compose SMS',  icon:'send',            badge:'New' },
+  { id:'campaigns',  label:'Campaigns',    icon:'megaphone' },
+  { id:'contacts',   label:'Contacts',     icon:'users' },
+  { id:'templates',  label:'Templates',    icon:'file-text' },
+  { id:'analytics',  label:'Analytics',    icon:'bar-chart-2' },
+  { id:'inbox',      label:'Inbox',        icon:'inbox',           badge:3 },
+];
+const settingsNav = [
+  { id:'billing',    label:'Billing',      icon:'credit-card' },
+  { id:'settings',   label:'Settings',     icon:'settings' },
+];
+
+let notifications = [];
+let contacts = [];
+let campaigns = [];
+let templates = [];
+let groups = ["All Contacts"];
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function statusBadge(status) {
+  const map = {
+    Active:      'color:var(--green);background:var(--green-bg);border:1px solid var(--green-border)',
+    'Opted-out': 'color:var(--red);background:var(--red-bg);border:1px solid var(--red-border)',
+    Pending:     'color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-border)',
+    Completed:   'color:var(--green);background:var(--green-bg);border:1px solid var(--green-border)',
+    Scheduled:   'color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-border)',
+    Draft:       'color:var(--muted);background:var(--gray-bg);border:1px solid var(--gray-border)',
+    Sending:     'color:var(--accent);background:var(--accent-dim);border:1px solid var(--accent)',
+  };
+  const style = map[status] || 'color:var(--muted);background:var(--gray-bg);border:1px solid var(--gray-border)';
+  return `<span style="${style};font-size:9px;font-weight:800;padding:2px 8px;border-radius:99px;letter-spacing:0.05em">${status.toUpperCase()}</span>`;
+}
+
+function deliveryRate(sent, delivered) {
+  if (!sent) return 0;
+  return Math.round((delivered / sent) * 100);
+}
+
+function fmtPhone(p) { return `<span class="mono" style="font-size:11px;color:var(--muted-light)">${p}</span>`; }
+
+// ─── SIDEBAR ──────────────────────────────────────────────────────────────────
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  const sidebar  = document.getElementById('sidebar');
+  const overlay  = document.getElementById('sidebar-overlay');
+  ['sidebar-label-main','sidebar-label-settings'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !sidebarOpen);
+  });
+  if (sidebarOpen) {
+    sidebar.classList.remove('w-16'); sidebar.classList.add('w-56','fixed','lg:static','inset-y-0','left-0');
+    overlay.classList.remove('hide');
+  } else {
+    sidebar.classList.remove('w-56','fixed','lg:static','inset-y-0','left-0'); sidebar.classList.add('w-16');
+    overlay.classList.add('hide');
+  }
+  renderNav();
+}
+
+function renderNav() {
+  renderNavGroup('nav-items', mainNav);
+  renderNavGroup('nav-settings', settingsNav);
+}
+
+function renderNavGroup(containerId, items) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const showLabel = sidebarOpen;
+  container.innerHTML = items.map(item => {
+    const isActive = activeNav === item.id;
+    const badgeHtml = item.badge
+      ? (typeof item.badge === 'number'
+          ? `<span style="background:var(--accent);color:white;font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;margin-left:auto">${item.badge}</span>`
+          : `<span style="background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);font-size:8px;font-weight:900;padding:1px 5px;border-radius:99px;margin-left:auto">${item.badge}</span>`)
+      : '';
+    return `
+      <button onclick="navigateTo('${item.id}')"
+        class="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-all duration-150 group ${isActive?'nav-active':''}"
+        style="${isActive?'':'color:var(--muted)'}">
+        <i data-lucide="${item.icon}" class="w-4 h-4 flex-shrink-0 transition-colors" style="${isActive?'color:var(--accent)':''}"></i>
+        <span class="text-xs font-semibold truncate transition-opacity ${showLabel?'opacity-100':'opacity-0 lg:opacity-100'}">${item.label}</span>
+        ${showLabel ? badgeHtml : ''}
+      </button>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+function navigateTo(id) {
+  if (id === 'logout') {
+    handleLogout();
+    return;
+  }
+  activeNav = id;
+  const allNav = [...mainNav,...settingsNav];
+  document.getElementById('current-page-label').innerText = allNav.find(n=>n.id===id)?.label || id;
+  if (window.innerWidth < 1024 && sidebarOpen) toggleSidebar();
+  renderNav();
+  renderPage();
+}
+
+function handleLogout() {
+  toast('Signing out...', 'info');
+  fetch('index.php?api=logout')
+    .then(() => { window.location.href = '/PingSend/auth'; })
+    .catch(() => { window.location.href = '/PingSend/auth'; });
+}
+
+// ─── NAV & PROFILE ────────────────────────────────────────────────────────────
+function toggleProfile() { document.getElementById('profile-dropdown').classList.toggle('hide'); }
+
+function toggleNotifs() { document.getElementById('notif-dropdown').classList.toggle('hide'); renderNotifs(); }
+function markAllRead()  { notifications = notifications.map(n=>({...n,read:true})); renderNotifs(); }
+function dismissNotif(id) { notifications = notifications.filter(n=>n.id!==id); renderNotifs(); }
+
+function renderNotifs() {
+  const list  = document.getElementById('notif-list');
+  const badge = document.getElementById('notif-badge');
+  const unread = notifications.filter(n=>!n.read).length;
+  badge.innerText = unread;
+  badge.classList.toggle('hide', unread===0);
+  list.innerHTML = notifications.map(n => `
+    <div class="px-4 py-3 flex items-start gap-3 group transition-colors" style="border-bottom:1px solid var(--border)">
+      <span class="text-base flex-shrink-0">${n.icon}</span>
+      <div class="flex-1 min-w-0">
+        <p class="text-[11px] font-semibold" style="color:var(--text)">${n.text}</p>
+        <p class="text-[9px] mt-0.5" style="color:var(--muted)">${n.time}</p>
+      </div>
+      <button onclick="dismissNotif(${n.id})" class="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded">
+        <i data-lucide="x" class="w-3 h-3" style="color:var(--muted)"></i>
+      </button>
+    </div>`).join('') || `<div class="p-6 text-center text-xs" style="color:var(--muted)">All caught up ✓</div>`;
+  lucide.createIcons();
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const container = document.getElementById('toast-container');
+  const id = Date.now();
+  const styles = {
+    success: `background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)`,
+    error:   `background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)`,
+    warn:    `background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)`,
+    info:    `background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue)`,
+  };
+  const icons = { success:'check-circle', error:'alert-circle', warn:'alert-triangle', info:'info' };
+  const el = document.createElement('div');
+  el.id = `toast-${id}`;
+  el.className = 'px-4 py-3 rounded-xl flex items-center gap-2.5 toast-animate pointer-events-auto shadow-2xl';
+  el.style.cssText = styles[type] || styles.info;
+  el.innerHTML = `<i data-lucide="${icons[type]||'info'}" class="w-4 h-4 flex-shrink-0"></i><span style="font-size:12px;font-weight:600">${msg}</span>
+    <button onclick="dismissToast(${id})" class="ml-2 opacity-60 hover:opacity-100 transition-opacity"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+  container.appendChild(el);
+  lucide.createIcons();
+  setTimeout(()=>dismissToast(id), 4000);
+}
+function dismissToast(id) {
+  const el = document.getElementById(`toast-${id}`);
+  if (el) { el.style.opacity='0'; el.style.transform='translateY(8px)'; setTimeout(()=>el.remove(),200); }
+}
+
+// ─── MODAL / CONFIRM ──────────────────────────────────────────────────────────
+function showModal(title, content) {
+  document.getElementById('modal-content').innerHTML = `
+    <div class="px-5 py-4 flex justify-between items-center" style="border-bottom:1px solid var(--border)">
+      <h3 class="font-bold text-sm" style="color:var(--text)">${title}</h3>
+      <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-white/5 transition-colors"><i data-lucide="x" class="w-4 h-4" style="color:var(--muted)"></i></button>
+    </div>
+    <div class="p-5">${content}</div>`;
+  document.getElementById('modal-container').classList.remove('hide');
+  lucide.createIcons();
+}
+function closeModal() { document.getElementById('modal-container').classList.add('hide'); }
+
+function showConfirm(title, msg, onConfirm) {
+  document.getElementById('confirm-content').innerHTML = `
+    <div class="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4" style="background:var(--red-bg);border:1px solid var(--red-border)">
+      <i data-lucide="alert-triangle" class="w-6 h-6" style="color:#ef4444"></i>
+    </div>
+    <h3 class="text-sm font-bold mb-2" style="color:var(--text)">${title}</h3>
+    <p class="text-xs mb-5" style="color:var(--muted)">${msg}</p>
+    <div class="flex gap-3">
+      <button onclick="closeConfirm()" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors hover:bg-white/5" style="border:1px solid var(--border);color:var(--muted)">Cancel</button>
+      <button id="confirm-btn" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all hover:opacity-90" style="background:#ef4444">Delete</button>
+    </div>`;
+  document.getElementById('confirm-btn').onclick = ()=>{ onConfirm(); closeConfirm(); };
+  document.getElementById('confirm-container').classList.remove('hide');
+  lucide.createIcons();
+}
+function closeConfirm() { document.getElementById('confirm-container').classList.add('hide'); }
+
+// ─── ROUTER ───────────────────────────────────────────────────────────────────
+function renderPage() {
+  const container = document.getElementById('main-content');
+  container.innerHTML = '';
+  container.classList.remove('page-animate');
+  void container.offsetWidth;
+  container.classList.add('page-animate');
+  const routes = { dashboard:renderDashboard, compose:renderCompose, campaigns:renderCampaigns, contacts:renderContacts, templates:renderTemplates, analytics:renderAnalytics, inbox:renderInbox, billing:renderBilling, settings:renderSettings };
+  (routes[activeNav] || renderDashboard)();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGES
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-bold" style="color:var(--text)">Overview</h1>
+          <p class="text-xs mt-0.5" style="color:var(--muted)">Friday, March 6, 2026 · All systems operational</p>
+        </div>
+        <button onclick="navigateTo('compose')" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90 accent-glow" style="background:var(--accent)">
+          <i data-lucide="send" class="w-4 h-4"></i> New Campaign
+        </button>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+        ${kpiCard('send','SMS Sent Today','12,840','+18%',true,'#f97316')}
+        ${kpiCard('check-circle','Delivered','12,391','97.3%',true,'#22c55e')}
+        ${kpiCard('alert-circle','Failed / Undelivered','449','-2.7%',false,'#ef4444')}
+        ${kpiCard('users','Active Contacts','8,204','+112',true,'#3b82f6')}
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="xl:col-span-2 rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold" style="color:var(--text)">Delivery Volume</h3>
+            <select class="text-xs rounded-lg px-3 py-1.5 font-semibold" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">
+              <option>Last 7 Days</option><option>Last 30 Days</option>
+            </select>
+          </div>
+          <div id="vol-chart" class="h-[260px]"></div>
+        </div>
+        <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+          <h3 class="text-sm font-bold mb-1" style="color:var(--text)">Delivery Status</h3>
+          <p class="text-xs mb-4" style="color:var(--muted)">All time breakdown</p>
+          <div id="status-donut" class="h-[180px]"></div>
+          <div class="mt-4 space-y-2">
+            ${[['Delivered','#22c55e','94.2%'],['Pending','#f97316','3.1%'],['Failed','#ef4444','2.7%']].map(([l,c,v])=>`
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-2 h-2 rounded-full" style="background:${c}"></div>
+                  <span class="text-xs font-semibold" style="color:var(--muted)">${l}</span>
+                </div>
+                <span class="mono text-xs font-bold" style="color:var(--text)">${v}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Campaigns -->
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+        <div class="px-5 py-4 flex items-center justify-between" style="border-bottom:1px solid var(--border)">
+          <h3 class="text-sm font-bold" style="color:var(--text)">Recent Campaigns</h3>
+          <button onclick="navigateTo('campaigns')" class="text-xs font-bold hover:opacity-80" style="color:var(--accent)">View All →</button>
+        </div>
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border)">
+                ${['Campaign','Group','Sent','Delivered','Rate','Status','Date'].map(h=>`<th class="px-5 py-3 text-left text-[9px] font-black uppercase tracking-widest" style="color:var(--muted)">${h}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${campaigns.slice(0,4).map(c=>`
+                <tr class="transition-colors hover:bg-white/[0.02]" style="border-bottom:1px solid var(--border)20">
+                  <td class="px-5 py-3.5 text-xs font-bold" style="color:var(--text)">${c.name}</td>
+                  <td class="px-5 py-3.5 text-xs" style="color:var(--muted)">${c.group}</td>
+                  <td class="px-5 py-3.5 mono text-xs font-bold" style="color:var(--text)">${c.sent.toLocaleString()}</td>
+                  <td class="px-5 py-3.5 mono text-xs" style="color:var(--muted)">${c.delivered.toLocaleString()}</td>
+                  <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-2">
+                      <div class="w-16 rounded-full h-1.5" style="background:var(--border)">
+                        <div style="width:${deliveryRate(c.sent,c.delivered)}%;background:${deliveryRate(c.sent,c.delivered)>90?'#22c55e':deliveryRate(c.sent,c.delivered)>70?'#f59e0b':'#ef4444'};height:100%;border-radius:99px"></div>
+                      </div>
+                      <span class="mono text-xs font-bold" style="color:var(--text)">${c.sent>0?deliveryRate(c.sent,c.delivered)+'%':'—'}</span>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5">${statusBadge(c.status)}</td>
+                  <td class="px-5 py-3.5 text-xs" style="color:var(--muted)">${c.date}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+  renderDashboardCharts();
+}
+
+function kpiCard(icon, label, value, change, positive, color) {
+  return `
+    <div class="rounded-2xl p-4 relative overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+      <div class="absolute -right-3 -top-3 w-20 h-20 rounded-full opacity-[0.06]" style="background:${color}"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:${color}18;border:1px solid ${color}30">
+          <i data-lucide="${icon}" class="w-4 h-4" style="color:${color}"></i>
+        </div>
+        <span class="mono text-[10px] font-black px-2 py-0.5 rounded-lg" style="background:${positive?'#052e16':'#1c0a0a'};color:${positive?'#22c55e':'#ef4444'};border:1px solid ${positive?'#14532d':'#7f1d1d'}">${change}</span>
+      </div>
+      <p class="text-[9px] font-black uppercase tracking-widest mb-1" style="color:var(--muted)">${label}</p>
+      <h2 class="text-2xl font-black mono" style="color:var(--text)">${value}</h2>
+    </div>`;
+}
+
+function renderDashboardCharts() {
+    const textCol = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#e8e8f0';
+  const mutedCol = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#55556a';
+  const gridCol = getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim() || '#1f1f2e';
+  const themeMode = getComputedStyle(document.documentElement).getPropertyValue('--chart-theme').trim() || 'dark';
+  const opts = { colors:[], chart:{toolbar:{show:false},background:'transparent',animations:{enabled:false}}, theme:{mode:themeMode}, grid:{borderColor:gridCol,strokeDashArray:3} };
+
+  new ApexCharts(document.getElementById('vol-chart'), {
+    ...opts, series:[
+      { name:'Sent',      data:[8200,9100,7800,10200,8900,12100,12840] },
+      { name:'Delivered', data:[7980,8820,7560,9890,8700,11750,12391] },
+    ],
+    chart:{...opts.chart, type:'bar', height:260},
+    colors:['#f97316','#22c55e'],
+    plotOptions:{ bar:{ borderRadius:6, columnWidth:'55%', borderRadiusApplication:'end' } },
+    xaxis:{ categories:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], labels:{style:{colors:mutedCol,fontWeight:700,fontSize:'11px',fontFamily:'Sora'}} },
+    yaxis:{ labels:{style:{colors:mutedCol,fontWeight:700,fontSize:'11px',fontFamily:'Sora'}} },
+    legend:{ labels:{colors:[textCol]}, fontFamily:'Sora', fontWeight:600, fontSize:'11px' },
+    dataLabels:{enabled:false},
+  }).render();
+
+  new ApexCharts(document.getElementById('status-donut'), {
+    ...opts, series:[94.2,3.1,2.7],
+    chart:{...opts.chart, type:'donut', height:180},
+    colors:['#22c55e','#f97316','#ef4444'],
+    labels:['Delivered','Pending','Failed'],
+    legend:{show:false}, stroke:{width:0}, dataLabels:{enabled:false},
+    plotOptions:{pie:{donut:{size:'72%',labels:{show:true,name:{show:false},value:{show:true,fontSize:'18px',fontWeight:800,color:textCol,fontFamily:'Space Mono'},total:{show:true,formatter:()=>'94.2%',color:textCol,fontFamily:'Space Mono',fontSize:'16px',fontWeight:800}}}}},
+  }).render();
+}
+
+// ─── COMPOSE ─────────────────────────────────────────────────────────────────
+let composeRecipients = 'All Contacts';
+let composeMsg = '';
+let composeSchedule = false;
+
+function applyTemplate(id) {
+  const t = templates.find(x => x.id == id);
+  if (t) {
+    composeMsg = t.body;
+    toast('Template applied', 'success');
+  }
+}
+
+function renderCompose() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="max-w-4xl mx-auto space-y-5">
+      <div>
+        <h1 class="text-xl font-bold" style="color:var(--text)">Compose SMS</h1>
+        <p class="text-xs mt-0.5" style="color:var(--muted)">Send a bulk SMS campaign to your contacts</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <!-- Left: form -->
+        <div class="lg:col-span-3 space-y-4">
+          <!-- Campaign name -->
+          <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+            <label class="block text-[9px] font-black uppercase tracking-widest mb-2" style="color:var(--muted)">Campaign Name</label>
+            <input id="c-name" type="text" placeholder="e.g. March Flash Sale" class="w-full rounded-xl px-4 py-2.5 text-sm"/>
+          </div>
+
+          <!-- Sender ID + group -->
+          <div class="rounded-2xl p-5 space-y-4" style="background:var(--surface);border:1px solid var(--border)">
+            <div>
+              <label class="block text-[9px] font-black uppercase tracking-widest mb-2" style="color:var(--muted)">Sender ID</label>
+              <select id="c-sender" class="w-full rounded-xl px-4 py-2.5 text-sm">
+                <option>PingSend</option><option>TALENTHUB</option><option>INFOALERT</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-black uppercase tracking-widest mb-2" style="color:var(--muted)">Recipients Group</label>
+              <select id="c-group" onchange="updateRecipientCount(this.value)" class="w-full rounded-xl px-4 py-2.5 text-sm">
+                ${groups.map(g=>`<option>${g}</option>`).join('')}
+              </select>
+              <p class="text-[9px] mt-1.5 font-semibold" style="color:var(--muted)">
+                <span id="recipient-count" class="mono font-black" style="color:var(--accent)">${contacts.length}</span> contacts selected
+              </p>
+            </div>
+          </div>
+
+          <!-- Message -->
+          <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-[9px] font-black uppercase tracking-widest" style="color:var(--muted)">Message</label>
+              <div class="flex items-center gap-3">
+                <button onclick="insertTemplate()" class="text-[9px] font-bold hover:opacity-80" style="color:var(--accent)">Use Template</button>
+                <span class="char-counter text-[9px] font-bold" id="char-count" style="color:var(--muted)">0 / 160</span>
+              </div>
+            </div>
+            <textarea id="c-msg" rows="5" oninput="updateCharCount(this.value)" placeholder="Hi {name}, your exclusive offer awaits...&#10;&#10;Use {name} to personalise each message."
+              class="w-full rounded-xl px-4 py-3 text-sm resize-none" style="min-height:140px">${composeMsg}</textarea>
+            <div class="flex flex-wrap gap-2 mt-3">
+              ${['{name}','{phone}','{date}','{link}','{code}'].map(v=>`
+                <button onclick="insertVar('${v}')" class="tag-pill hover:opacity-80 transition-opacity">${v}</button>`).join('')}
+            </div>
+          </div>
+
+          <!-- Schedule -->
+          <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold" style="color:var(--text)">Schedule for later</p>
+                <p class="text-[9px] mt-0.5" style="color:var(--muted)">Pick a date and time to send automatically</p>
+              </div>
+              <button id="schedule-toggle" onclick="toggleSchedule()" class="w-10 h-5 rounded-full transition-colors relative" style="background:var(--border)">
+                <div id="schedule-knob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform"></div>
+              </button>
+            </div>
+            <div id="schedule-fields" class="hidden mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Date</label>
+                <input type="date" class="w-full rounded-xl px-3 py-2.5 text-xs"/>
+              </div>
+              <div>
+                <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Time</label>
+                <input type="time" class="w-full rounded-xl px-3 py-2.5 text-xs"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Send btn -->
+          <div class="flex gap-3">
+            <button onclick="saveDraft()" class="flex-1 py-3 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="border:1px solid var(--border);color:var(--muted)">Save Draft</button>
+            <button onclick="sendCampaign()" class="flex-1 py-3 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 transition-all hover:opacity-90 accent-glow" style="background:var(--accent)">
+              <i data-lucide="send" class="w-4 h-4"></i> Send Campaign
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: preview -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="rounded-2xl p-5 sticky top-0" style="background:var(--surface);border:1px solid var(--border)">
+            <p class="text-[9px] font-black uppercase tracking-widest mb-4" style="color:var(--muted)">Preview</p>
+            <!-- Phone mockup -->
+            <div class="mx-auto w-52 rounded-[32px] p-3 relative" style="background:var(--phone-bg);border:3px solid var(--phone-border);box-shadow:0 20px 40px rgba(0,0,0,0.5)">
+              <div class="h-5 flex items-center justify-center mb-3">
+                <div class="w-16 h-1.5 rounded-full" style="background:var(--phone-border)"></div>
+              </div>
+              <div class="rounded-2xl p-3 min-h-[180px]" style="background:var(--phone-inner)">
+                <div class="flex items-center gap-2 mb-4 pb-3" style="border-bottom:1px solid var(--phone-border)">
+                  <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[8px] font-black" style="background:var(--accent)">PS</div>
+                  <div>
+                    <p class="text-[9px] font-bold text-white">PingSend</p>
+                    <p class="text-[8px]" style="color:var(--muted)">SMS</p>
+                  </div>
+                </div>
+                <div class="rounded-xl p-3" style="background:var(--phone-bubble);max-width:85%">
+                  <p id="preview-text" class="text-[10px] leading-relaxed" style="color:var(--text)">Your message will appear here as you type...</p>
+                </div>
+              </div>
+              <div class="h-4 flex items-center justify-center mt-2">
+                <div class="w-8 h-1 rounded-full" style="background:var(--phone-border)"></div>
+              </div>
+            </div>
+            <!-- Stats estimate -->
+            <div class="mt-4 space-y-2">
+              ${[
+                ['Recipients', `<span id="est-recipients" class="mono font-black" style="color:var(--accent)">${contacts.length}</span>`],
+                ['Est. Cost',  `<span id="est-cost" class="mono font-black" style="color:var(--text)">${contacts.length} credits</span>`],
+                ['Segments',   `<span id="est-segments" class="mono font-black" style="color:var(--text)">1 SMS / contact</span>`],
+              ].map(([l,v])=>`
+                <div class="flex items-center justify-between py-2" style="border-bottom:1px solid var(--border)">
+                  <span class="text-[10px] font-semibold" style="color:var(--muted)">${l}</span>
+                  <span class="text-[10px]">${v}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+  // Live preview & init counts
+  const msgEl = document.getElementById('c-msg');
+  if (msgEl.value) {
+    updateCharCount(msgEl.value);
+    const preview = document.getElementById('preview-text');
+    if (preview) preview.innerText = msgEl.value.replace(/{name}/g,'Alex').replace(/{phone}/g,'+254 700 000 001').replace(/{date}/g,'Mar 6').replace(/{link}/g,'pings.end/abc').replace(/{code}/g,'X8K3');
+  }
+
+  msgEl.addEventListener('input', function() {
+    const val = this.value || 'Your message will appear here as you type...';
+    composeMsg = this.value; // Keep sync
+    const preview = document.getElementById('preview-text');
+    if (preview) preview.innerText = val.replace(/{name}/g,'Alex').replace(/{phone}/g,'+254 700 000 001').replace(/{date}/g,'Mar 6').replace(/{link}/g,'pings.end/abc').replace(/{code}/g,'X8K3');
+  });
+}
+
+function updateCharCount(val) {
+  const len = val.length;
+  const segments = Math.ceil(len/160)||1;
+  document.getElementById('char-count').innerText = `${len} / ${segments*160} (${segments} SMS)`;
+  document.getElementById('char-count').style.color = len > 160 ? '#ef4444' : len > 140 ? '#f59e0b' : 'var(--muted)';
+}
+
+function updateRecipientCount(group) {
+  const count = group === 'All Contacts' ? contacts.length : contacts.filter(c=>c.group===group).length;
+  const el = document.getElementById('recipient-count');
+  const est = document.getElementById('est-recipients');
+  const cost = document.getElementById('est-cost');
+  if (el) el.innerText = count;
+  if (est) est.innerText = count;
+  if (cost) cost.innerText = `${count} credits`;
+}
+
+function toggleSchedule() {
+  composeSchedule = !composeSchedule;
+  const toggle = document.getElementById('schedule-toggle');
+  const knob = document.getElementById('schedule-knob');
+  const fields = document.getElementById('schedule-fields');
+  toggle.style.background = composeSchedule ? 'var(--accent)' : 'var(--border)';
+  knob.style.transform = composeSchedule ? 'translateX(20px)' : '';
+  fields.classList.toggle('hidden', !composeSchedule);
+  fields.classList.toggle('grid', composeSchedule);
+}
+
+function insertVar(v) {
+  const ta = document.getElementById('c-msg');
+  if (!ta) return;
+  const pos = ta.selectionStart;
+  ta.value = ta.value.slice(0,pos) + v + ta.value.slice(pos);
+  ta.dispatchEvent(new Event('input'));
+  ta.focus();
+}
+
+function insertTemplate() {
+  showModal('Choose Template', `
+    <div class="space-y-2">
+      ${templates.map(t=>`
+        <div onclick="applyTemplate(${t.id})" class="p-3 rounded-xl cursor-pointer transition-all hover:opacity-80" style="background:var(--surface2);border:1px solid var(--border)">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold" style="color:var(--text)">${t.name}</span>
+            <span class="tag-pill">${t.category}</span>
+          </div>
+          <p class="text-[10px]" style="color:var(--muted)">${t.body.slice(0,80)}...</p>
+        </div>`).join('')}
+    </div>`);
+}
+
+function applyTemplate(id) {
+  const t = templates.find(x=>x.id===id);
+  if (!t) return;
+  const ta = document.getElementById('c-msg');
+  if (ta) { ta.value = t.body; ta.dispatchEvent(new Event('input')); updateCharCount(t.body); }
+  closeModal();
+  toast(`Template "${t.name}" applied`,'success');
+}
+
+function saveDraft() {
+  const name = document.getElementById('c-name')?.value.trim() || 'Untitled Draft';
+  campaigns.unshift({ id:Date.now(), name, group:document.getElementById('c-group')?.value||'All Contacts', sent:0, delivered:0, failed:0, status:'Draft', date:'—', template:'draft' });
+  toast(`Draft "${name}" saved`,'info');
+}
+
+function sendCampaign() {
+  const name = document.getElementById('c-name')?.value.trim();
+  const msg  = document.getElementById('c-msg')?.value.trim();
+  if (!name) { toast('Campaign name is required','error'); return; }
+  if (!msg)  { toast('Message cannot be empty','error'); return; }
+  const group = document.getElementById('c-group')?.value || 'All Contacts';
+  
+  toast('Sending campaign...', 'info');
+  fetch('index.php?api=campaigns', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, group, msg, is_draft: false })
+  })
+  .then(r => r.json().then(data => ({ status: r.status, body: data })).catch(() => ({ status: r.status, body: { error: 'Unknown error' } })))
+  .then(({ status, body }) => {
+    if (status === 200 && body.success) {
+      toast(`🚀 Campaign "${name}" sent successfully!`, 'success');
+      setTimeout(() => { window.location.reload(); }, 1200);
+    } else {
+      toast(body.error || 'Failed to send campaign', 'error');
+    }
+  })
+  .catch(err => toast('Network error', 'error'));
+}
+
+// ─── CAMPAIGNS ───────────────────────────────────────────────────────────────
+let campFilter = 'All';
+function renderCampaigns() {
+  const filtered = campFilter==='All' ? campaigns : campaigns.filter(c=>c.status===campFilter);
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold" style="color:var(--text)">Campaigns</h1>
+          <p class="text-xs mt-0.5" style="color:var(--muted)">${campaigns.length} campaigns total</p>
+        </div>
+        <button onclick="navigateTo('compose')" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all hover:opacity-90" style="background:var(--accent)">
+          <i data-lucide="plus" class="w-4 h-4"></i> New Campaign
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        ${[['All',campaigns.length,'#94a3b8'],['Completed',campaigns.filter(c=>c.status==='Completed').length,'#22c55e'],['Scheduled',campaigns.filter(c=>c.status==='Scheduled').length,'#3b82f6'],['Draft',campaigns.filter(c=>c.status==='Draft').length,'#6b7280']].map(([s,n,c])=>`
+          <button onclick="campFilter='${s}';renderCampaigns()" class="rounded-xl p-4 text-left transition-all hover:opacity-80 ${campFilter===s?'ring-2':'opacity-70'}" style="background:var(--surface);border:1px solid var(--border);ring-color:${c}">
+            <p class="mono text-2xl font-black" style="color:${c}">${n}</p>
+            <p class="text-[9px] font-black uppercase tracking-widest mt-1" style="color:var(--muted)">${s}</p>
+          </button>`).join('')}
+      </div>
+
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full">
+            <thead><tr style="border-bottom:1px solid var(--border)">
+              ${['Campaign Name','Recipients Group','Sent','Delivered','Failed','Rate','Status','Date',''].map(h=>`<th class="px-5 py-3 text-left text-[9px] font-black uppercase tracking-widest" style="color:var(--muted)">${h}</th>`).join('')}
+            </tr></thead>
+            <tbody>
+              ${filtered.map(c=>`
+                <tr class="transition-colors hover:bg-white/[0.02] group" style="border-bottom:1px solid ${c.id===filtered[filtered.length-1]?.id?'transparent':'var(--border)20'}">
+                  <td class="px-5 py-4 text-xs font-bold" style="color:var(--text)">${c.name}</td>
+                  <td class="px-5 py-4 text-xs" style="color:var(--muted)">${c.group}</td>
+                  <td class="px-5 py-4 mono text-xs font-bold" style="color:var(--text)">${c.sent.toLocaleString()}</td>
+                  <td class="px-5 py-4 mono text-xs" style="color:#22c55e">${c.delivered.toLocaleString()}</td>
+                  <td class="px-5 py-4 mono text-xs" style="color:${c.failed>0?'#ef4444':'var(--muted)'}">${c.failed.toLocaleString()}</td>
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-2">
+                      <div class="w-14 rounded-full h-1" style="background:var(--border)">
+                        <div style="width:${deliveryRate(c.sent,c.delivered)}%;background:#22c55e;height:100%;border-radius:99px"></div>
+                      </div>
+                      <span class="mono text-[10px] font-black" style="color:var(--text)">${c.sent?deliveryRate(c.sent,c.delivered)+'%':'—'}</span>
+                    </div>
+                  </td>
+                  <td class="px-5 py-4">${statusBadge(c.status)}</td>
+                  <td class="px-5 py-4 text-xs" style="color:var(--muted)">${c.date}</td>
+                  <td class="px-5 py-4">
+                    <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      ${c.status==='Draft'?`<button onclick="navigateTo('compose')" class="p-1.5 rounded-lg hover:bg-white/5 transition-colors" title="Edit"><i data-lucide="edit-3" class="w-3.5 h-3.5" style="color:var(--accent)"></i></button>`:''}
+                      <button onclick="deleteCampaign(${c.id})" class="p-1.5 rounded-lg hover:bg-white/5 transition-colors" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5" style="color:#ef4444"></i></button>
+                    </div>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+          ${filtered.length===0?`<div class="py-12 text-center text-xs" style="color:var(--muted)">No campaigns in this status</div>`:''}
+        </div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+function deleteCampaign(id) {
+  const c = campaigns.find(x=>x.id===id);
+  showConfirm('Delete Campaign',`Remove "${c?.name}" permanently?`,()=>{
+    campaigns = campaigns.filter(x=>x.id!==id);
+    toast('Campaign deleted','warn');
+    renderCampaigns();
+  });
+}
+
+// ─── CONTACTS ─────────────────────────────────────────────────────────────────
+function renderContacts() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold" style="color:var(--text)">Contacts</h1>
+          <p class="text-xs mt-0.5" style="color:var(--muted)">${contacts.length} contacts · ${contacts.filter(c=>c.status==='Active').length} active</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="importContactsModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:var(--surface);border:1px solid var(--border);color:var(--muted)">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import CSV
+          </button>
+          <button onclick="addContactModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-white transition-all hover:opacity-90" style="background:var(--accent)">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Contact
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+        <div class="px-4 py-3 flex flex-col md:flex-row gap-3 items-center" style="border-bottom:1px solid var(--border)">
+          <div class="relative w-full md:w-64">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style="color:var(--muted)"></i>
+            <input type="text" id="contact-search" oninput="filterContacts(this.value)" placeholder="Search name, phone, group…"
+              class="w-full rounded-xl pl-9 pr-4 py-2 text-xs"/>
+          </div>
+          <select id="group-filter" onchange="filterContacts(document.getElementById('contact-search').value)" class="text-xs rounded-xl px-3 py-2 w-full md:w-44">
+            <option value="">All Groups</option>
+            ${[...new Set(contacts.map(c=>c.group))].map(g=>`<option>${g}</option>`).join('')}
+          </select>
+          <div class="ml-auto flex gap-2">
+            <button onclick="exportContactsCSV()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-80" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto no-scrollbar">
+          <table class="w-full">
+            <thead><tr style="border-bottom:1px solid var(--border)">
+              ${['Name','Phone','Group','Tags','Status',''].map(h=>`<th class="px-5 py-3 text-left text-[9px] font-black uppercase tracking-widest" style="color:var(--muted)">${h}</th>`).join('')}
+            </tr></thead>
+            <tbody id="contacts-tbody">${renderContactRows(contacts)}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+function renderContactRows(list) {
+  return list.map(c=>`
+    <tr class="transition-colors hover:bg-white/[0.02] group" style="border-bottom:1px solid var(--border)20">
+      <td class="px-5 py-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white text-[10px] font-black" style="background:var(--accent)20;color:var(--accent);border:1px solid var(--accent)30">${c.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+          <span class="text-xs font-bold" style="color:var(--text)">${c.name}</span>
+        </div>
+      </td>
+      <td class="px-5 py-3.5">${fmtPhone(c.phone)}</td>
+      <td class="px-5 py-3.5 text-xs" style="color:var(--muted)">${c.group}</td>
+      <td class="px-5 py-3.5"><div class="flex flex-wrap gap-1">${c.tags.map(t=>`<span class="tag-pill">${t}</span>`).join('')}</div></td>
+      <td class="px-5 py-3.5">${statusBadge(c.status)}</td>
+      <td class="px-5 py-3.5">
+        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button onclick="editContactModal(${c.id})" class="p-1.5 rounded-lg hover:bg-white/5" title="Edit"><i data-lucide="edit-3" class="w-3.5 h-3.5" style="color:var(--accent)"></i></button>
+          <button onclick="deleteContactConfirm(${c.id})" class="p-1.5 rounded-lg hover:bg-white/5" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5" style="color:#ef4444"></i></button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function filterContacts(q) {
+  const groupF = document.getElementById('group-filter')?.value || '';
+  const ql = q.toLowerCase();
+  const filtered = contacts.filter(c =>
+    (!ql || c.name.toLowerCase().includes(ql) || c.phone.includes(ql) || c.group.toLowerCase().includes(ql)) &&
+    (!groupF || c.group === groupF)
+  );
+  const tbody = document.getElementById('contacts-tbody');
+  if (tbody) { tbody.innerHTML = renderContactRows(filtered); lucide.createIcons(); }
+}
+
+function addContactModal() {
+  showModal('Add Contact', `
+    <div class="space-y-3">
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Full Name</label>
+        <input id="nc-name" type="text" placeholder="e.g. John Doe" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Phone Number</label>
+        <input id="nc-phone" type="tel" placeholder="+254 700 000 000" class="w-full rounded-xl px-4 py-2.5 text-sm mono"/></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Group</label>
+        <select id="nc-group" class="w-full rounded-xl px-4 py-2.5 text-sm">${groups.map(g=>`<option>${g}</option>`).join('')}</select></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Tags (comma separated)</label>
+        <input id="nc-tags" type="text" placeholder="vip, newsletter, new" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold hover:opacity-80 transition" style="border:1px solid var(--border);color:var(--muted)">Cancel</button>
+        <button onclick="saveNewContact()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90 transition" style="background:var(--accent)">Add Contact</button>
+      </div>
+    </div>`);
+}
+
+function saveNewContact() {
+  const name  = document.getElementById('nc-name').value.trim();
+  const phone = document.getElementById('nc-phone').value.trim();
+  const group = document.getElementById('nc-group').value;
+  const tagsStr = document.getElementById('nc-tags').value.trim();
+  const tags = tagsStr ? tagsStr.split(',').map(t => t.trim()).filter(Boolean) : [];
+  if (!name||!phone) { toast('Name and phone are required','error'); return; }
+  
+  fetch('index.php?api=contacts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, phone, group, tags })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) {
+      contacts.unshift({ id: res.id, name, phone, group, status: 'Active', tags });
+      closeModal();
+      toast('Contact added', 'success');
+      renderContacts();
+    } else {
+      toast(res.error || 'Failed to add', 'error');
+    }
+  }).catch(() => toast('Network error', 'error'));
+}
+
+function editContactModal(id) {
+  const c = contacts.find(x=>x.id===id);
+  if (!c) return;
+  showModal('Edit Contact', `
+    <div class="space-y-3">
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Full Name</label>
+        <input id="ec-name" type="text" value="${c.name}" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Phone Number</label>
+        <input id="ec-phone" type="tel" value="${c.phone}" class="w-full rounded-xl px-4 py-2.5 text-sm mono"/></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Group</label>
+          <select id="ec-group" class="w-full rounded-xl px-3 py-2.5 text-xs">${groups.map(g=>`<option ${c.group===g?'selected':''}>${g}</option>`).join('')}</select></div>
+        <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Status</label>
+          <select id="ec-status" class="w-full rounded-xl px-3 py-2.5 text-xs">
+            ${['Active','Opted-out','Pending'].map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      </div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Tags (comma separated)</label>
+        <input id="ec-tags" type="text" value="${(c.tags||[]).join(', ')}" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold hover:opacity-80 transition" style="border:1px solid var(--border);color:var(--muted)">Cancel</button>
+        <button onclick="saveEditContact(${id})" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90 transition" style="background:var(--accent)">Save</button>
+      </div>
+    </div>`);
+}
+
+function saveEditContact(id) {
+  const idx = contacts.findIndex(x=>x.id===id);
+  if (idx===-1) return;
+  const name=document.getElementById('ec-name').value.trim(), phone=document.getElementById('ec-phone').value.trim();
+  if (!name||!phone) { toast('Name and phone are required','error'); return; }
+  const group = document.getElementById('ec-group').value;
+  const status = document.getElementById('ec-status').value;
+  const tagsStr = document.getElementById('ec-tags').value.trim();
+  const tags = tagsStr ? tagsStr.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+  fetch('index.php?api=contacts', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, name, phone, group, status, tags })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) {
+      contacts[idx] = { ...contacts[idx], name, phone, group, status, tags };
+      closeModal(); toast('Contact updated', 'success'); renderContacts();
+    } else {
+      toast(res.error || 'Failed to update', 'error');
+    }
+  }).catch(() => toast('Network error', 'error'));
+}
+
+function deleteContactConfirm(id) {
+  const c = contacts.find(x=>x.id===id);
+  showConfirm('Delete Contact', `Remove ${c?.name} permanently?`, () => {
+    fetch(`index.php?api=contacts&id=${id}`, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        contacts = contacts.filter(x=>x.id!==id);
+        toast('Contact removed', 'warn');
+        renderContacts();
+      } else {
+        toast(res.error || 'Failed to delete', 'error');
+      }
+    }).catch(() => toast('Network error', 'error'));
+  });
+}
+
+function importContactsModal() {
+  showModal('Import Contacts from CSV', `
+    <div class="space-y-4">
+      <div class="rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-colors hover:opacity-80 relative" style="border-color:var(--border)">
+        <input type="file" accept=".csv" onchange="handleCSVImport(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" title="Upload CSV">
+        <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto mb-2" style="color:var(--muted)"></i>
+        <p class="text-xs font-bold" style="color:var(--text)">Drop your CSV file here</p>
+        <p class="text-[10px] mt-1" style="color:var(--muted)">or click to browse · Max 10MB</p>
+      </div>
+      <div class="rounded-xl p-3" style="background:var(--surface2);border:1px solid var(--border)">
+        <p class="text-[9px] font-black uppercase tracking-widest mb-1.5" style="color:var(--muted)">Required columns (CSV)</p>
+        <p class="mono text-[10px]" style="color:var(--accent)">name, phone, group, tags (optional: "tag1,tag2")</p>
+      </div>
+      <button onclick="closeModal()" class="w-full py-2.5 rounded-xl text-xs font-bold hover:opacity-80" style="border:1px solid var(--border);color:var(--muted)">Close</button>
+    </div>`);
+}
+
+function handleCSVImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    const lines = text.split('\n');
+    const newContacts = [];
+    for (const line of lines) {
+      const parts = line.split(',');
+      if (parts.length >= 2) {
+        newContacts.push({
+          name: parts[0].trim(),
+          phone: parts[1].trim(),
+          group: (parts[2] || 'Imported').trim(),
+          tags: parts[3] ? parts[3].replace(/^"(.*)"$/, '$1').split(',').map(t=>t.trim()).filter(Boolean) : []
+        });
+      }
+    }
+    if (newContacts.length === 0) { toast('No valid contacts found', 'error'); return; }
+    
+    toast('Importing contacts...', 'info');
+    fetch('index.php?api=contacts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ import: true, contacts: newContacts })
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        toast(`Imported ${res.inserted} contacts`, 'success');
+        setTimeout(() => window.location.reload(), 1000);
+      } else {
+        toast(res.error || 'Failed to import', 'error');
+      }
+    }).catch(() => toast('Network error', 'error'));
+  };
+  reader.readAsText(file);
+}
+
+function exportContactsCSV() {
+  const sanitize = (str) => {
+    if (str === null || str === undefined) return '""';
+    const s = String(str).replace(/"/g, '""');
+    return `"${s}"`;
+  };
+
+  const headers = ["name", "phone", "group", "tags", "status"];
+  const rows = contacts.map(c => [
+    c.name,
+    c.phone,
+    c.group,
+    (c.tags || []).join(','),
+    c.status
+  ].map(sanitize).join(','));
+
+  const csvContent = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", "contacts_export.csv");
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  toast("Contacts exported!", 'success');
+}
+
+// ─── TEMPLATES ───────────────────────────────────────────────────────────────
+function renderTemplates() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold" style="color:var(--text)">Templates</h1>
+          <p class="text-xs mt-0.5" style="color:var(--muted)">${templates.length} reusable message templates</p>
+        </div>
+        <button onclick="addTemplateModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-white hover:opacity-90 transition" style="background:var(--accent)">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Template
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        ${templates.map(t=>`
+          <div class="rounded-2xl p-5 group relative overflow-hidden transition-all hover:border-orange-500/30" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="text-xs font-bold" style="color:var(--text)">${t.name}</h3>
+                <span class="tag-pill mt-1 inline-block">${t.category}</span>
+              </div>
+              <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button onclick="editTemplateModal(${t.id})" class="p-1.5 rounded-lg hover:bg-white/5"><i data-lucide="edit-3" class="w-3.5 h-3.5" style="color:var(--accent)"></i></button>
+                <button onclick="deleteTemplate(${t.id})" class="p-1.5 rounded-lg hover:bg-white/5"><i data-lucide="trash-2" class="w-3.5 h-3.5" style="color:#ef4444"></i></button>
+              </div>
+            </div>
+            <p class="text-[11px] leading-relaxed mb-4 line-clamp-3" style="color:var(--muted)">${t.body}</p>
+            <div class="flex items-center justify-between pt-3" style="border-top:1px solid var(--border)">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="zap" class="w-3 h-3" style="color:var(--muted)"></i>
+                <span class="mono text-[9px]" style="color:var(--muted)">${t.uses} uses</span>
+              </div>
+              <button onclick="applyTemplate(${t.id});navigateTo('compose')" class="text-[9px] font-bold hover:opacity-80" style="color:var(--accent)">Use Template →</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+function addTemplateModal() {
+  showModal('Create Template', `
+    <div class="space-y-3">
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Template Name</label>
+        <input id="nt-name" type="text" placeholder="e.g. Welcome Message" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Category</label>
+        <select id="nt-cat" class="w-full rounded-xl px-4 py-2.5 text-sm">
+          ${['Marketing','Transactional','Reminder','Onboarding','Alert'].map(c=>`<option>${c}</option>`).join('')}
+        </select></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Message Body</label>
+        <textarea id="nt-body" rows="4" placeholder="Hi {name}, …" class="w-full rounded-xl px-4 py-3 text-sm resize-none"></textarea></div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold hover:opacity-80" style="border:1px solid var(--border);color:var(--muted)">Cancel</button>
+        <button onclick="saveNewTemplate()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90" style="background:var(--accent)">Save Template</button>
+      </div>
+    </div>`);
+}
+
+function saveNewTemplate() {
+  const name=document.getElementById('nt-name').value.trim(), body=document.getElementById('nt-body').value.trim(), category=document.getElementById('nt-cat').value;
+  if (!name||!body) { toast('Name and body are required','error'); return; }
+  
+  fetch('index.php?api=templates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, body, category })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) {
+      templates.unshift({ id: res.id, name, body, category, uses: 0 });
+      closeModal(); toast('Template saved', 'success'); renderTemplates();
+    } else {
+      toast(res.error || 'Failed to save', 'error');
+    }
+  }).catch(() => toast('Network error', 'error'));
+}
+
+function editTemplateModal(id) {
+  const t=templates.find(x=>x.id===id); if(!t) return;
+  showModal('Edit Template', `
+    <div class="space-y-3">
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Template Name</label>
+        <input id="et-name" type="text" value="${t.name}" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Category</label>
+        <select id="et-cat" class="w-full rounded-xl px-4 py-2.5 text-sm">
+          ${['Marketing','Transactional','Reminder','Onboarding','Alert'].map(c=>`<option ${t.category===c?'selected':''}>${c}</option>`).join('')}
+        </select></div>
+      <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Message Body</label>
+        <textarea id="et-body" rows="4" class="w-full rounded-xl px-4 py-3 text-sm resize-none">${t.body}</textarea></div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold hover:opacity-80" style="border:1px solid var(--border);color:var(--muted)">Cancel</button>
+        <button onclick="saveEditTemplate(${id})" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white hover:opacity-90" style="background:var(--accent)">Save</button>
+      </div>
+    </div>`);
+}
+
+function saveEditTemplate(id) {
+  const idx=templates.findIndex(x=>x.id===id); if(idx===-1) return;
+  const name=document.getElementById('et-name').value.trim(), body=document.getElementById('et-body').value.trim(), category=document.getElementById('et-cat').value;
+  if (!name||!body) { toast('Name and body are required','error'); return; }
+
+  fetch('index.php?api=templates', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, name, body, category })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) {
+      templates[idx] = { ...templates[idx], name, body, category };
+      closeModal(); toast('Template updated', 'success'); renderTemplates();
+    } else {
+      toast(res.error || 'Failed to update', 'error');
+    }
+  }).catch(() => toast('Network error', 'error'));
+}
+
+function deleteTemplate(id) {
+  const t=templates.find(x=>x.id===id);
+  showConfirm('Delete Template', `Remove "${t?.name}" permanently?`, () => {
+    fetch(`index.php?api=templates&id=${id}`, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.success) {
+        templates = templates.filter(x=>x.id!==id);
+        toast('Template deleted', 'warn');
+        renderTemplates();
+      } else {
+        toast(res.error || 'Failed to delete', 'error');
+      }
+    }).catch(() => toast('Network error', 'error'));
+  });
+}
+
+// ─── ANALYTICS ───────────────────────────────────────────────────────────────
+function renderAnalytics() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold" style="color:var(--text)">Analytics</h1>
+          <p class="text-xs mt-0.5" style="color:var(--muted)">Delivery performance and engagement insights</p>
+        </div>
+        <select class="text-xs rounded-xl px-3 py-2 font-semibold" style="background:var(--surface);border:1px solid var(--border);color:var(--muted)">
+          <option>Last 30 Days</option><option>Last 90 Days</option><option>This Year</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+          <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Monthly SMS Volume</h3>
+          <div id="monthly-chart" class="h-[280px]"></div>
+        </div>
+        <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+          <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Delivery Rate Trend</h3>
+          <div id="rate-chart" class="h-[280px]"></div>
+        </div>
+      </div>
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+        <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Volume by Group</h3>
+        <div id="group-chart" class="h-[300px]"></div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+
+  const opts = { chart:{toolbar:{show:false},background:'transparent'}, theme:{mode:themeMode}, grid:{borderColor:gridCol,strokeDashArray:3} };
+
+  new ApexCharts(document.getElementById('monthly-chart'), {
+    ...opts, series:[{name:'SMS Sent',data:[38000,42000,29000,51000,44000,62000,58000,72000,67000,84000,78000,110000]}],
+    chart:{...opts.chart,type:'area',height:280}, colors:['#f97316'], stroke:{curve:'smooth',width:3},
+    fill:{type:'gradient',gradient:{shadeIntensity:1,opacityFrom:0.3,opacityTo:0}}, dataLabels:{enabled:false},
+    xaxis:{categories:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],labels:{style:{colors:mutedCol,fontWeight:700,fontFamily:'Sora',fontSize:'10px'}}},
+    yaxis:{labels:{style:{colors:mutedCol,fontWeight:700,fontFamily:'Sora',fontSize:'10px'},formatter:v=>`${(v/1000).toFixed(0)}k`}},
+  }).render();
+
+  new ApexCharts(document.getElementById('rate-chart'), {
+    ...opts, series:[{name:'Delivery %',data:[95.1,96.2,94.8,97.1,96.5,97.8,95.9,97.3,96.8,98.1,97.5,97.3]}],
+    chart:{...opts.chart,type:'line',height:280}, colors:['#22c55e'], stroke:{curve:'smooth',width:3}, dataLabels:{enabled:false},
+    xaxis:{categories:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],labels:{style:{colors:mutedCol,fontWeight:700,fontFamily:'Sora',fontSize:'10px'}}},
+    yaxis:{min:90,max:100,labels:{style:{colors:mutedCol,fontWeight:700,fontFamily:'Sora',fontSize:'10px'},formatter:v=>v+'%'}},
+  }).render();
+
+  new ApexCharts(document.getElementById('group-chart'), {
+    ...opts, series:[{name:'SMS Sent',data:[42000,18000,9800,7200,5100,3800,2900]}],
+    chart:{...opts.chart,type:'bar',height:300},
+    plotOptions:{bar:{borderRadius:8,horizontal:true,barHeight:'60%'}}, colors:['#f97316'],
+    xaxis:{categories:['All Contacts','Newsletter','VIP Clients','EU Partners','Ghana Team','Asia Pacific','LATAM Leads'],labels:{style:{colors:mutedCol,fontWeight:700,fontFamily:'Sora',fontSize:'10px'}}},
+    yaxis:{labels:{style:{colors:'#94a3b8',fontWeight:600,fontFamily:'Sora',fontSize:'10px'}}},
+    dataLabels:{enabled:false},
+  }).render();
+}
+
+// ─── INBOX ────────────────────────────────────────────────────────────────────
+function renderInbox() {
+  const replies = [
+    { id:1, name:'Kofi Boateng',    phone:'+233 24 000 0005', msg:'STOP',                         time:'10m ago', read:false },
+    { id:2, name:'Lena Müller',     phone:'+49 30 000 0004',  msg:'Yes I confirm my appointment', time:'1h ago',  read:false },
+    { id:3, name:'Unknown',         phone:'+1 800 555 0099',  msg:'Who is this?',                 time:'3h ago',  read:false },
+    { id:4, name:'Mathew Ekuwam',      phone:'+254 700 000 001', msg:'Thanks for the reminder!',     time:'1d ago',  read:true  },
+  ];
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5">
+      <div>
+        <h1 class="text-xl font-bold" style="color:var(--text)">Inbox</h1>
+        <p class="text-xs mt-0.5" style="color:var(--muted)">Inbound replies from contacts</p>
+      </div>
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+        ${replies.map(r=>`
+          <div class="flex items-start gap-4 px-5 py-4 transition-colors hover:bg-white/[0.02]" style="border-bottom:1px solid var(--border)20">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white text-[10px] font-black flex-shrink-0 ${r.read?'opacity-40':''}" style="background:var(--accent)20;color:var(--accent);border:1px solid var(--accent)30">
+              ${r.name.split(' ').map(w=>w[0]).join('').slice(0,2)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-xs font-bold ${r.read?'':'font-black'}" style="color:${r.read?'var(--muted)':'var(--text)'}">${r.name}</span>
+                <span class="mono text-[9px]" style="color:var(--muted)">${r.phone}</span>
+                ${!r.read?`<div class="w-1.5 h-1.5 rounded-full pulse-dot" style="background:var(--accent)"></div>`:''}
+              </div>
+              <p class="text-xs" style="color:${r.read?'var(--muted)':'var(--text)'}">${r.msg}</p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <p class="text-[9px]" style="color:var(--muted)">${r.time}</p>
+              ${r.msg==='STOP'?`<span style="color:#ef4444;font-size:8px;font-weight:900;padding:1px 6px;border-radius:99px;background:var(--red-bg);border:1px solid var(--red-border);margin-top:4px;display:inline-block">OPT-OUT</span>`:''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+// ─── BILLING ─────────────────────────────────────────────────────────────────
+function renderBilling() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5 max-w-3xl">
+      <h1 class="text-xl font-bold" style="color:var(--text)">Billing & Credits</h1>
+      <!-- Current plan -->
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--accent)30">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-[9px] font-black uppercase tracking-widest" style="color:var(--accent)">Current Plan</p>
+            <h2 class="text-2xl font-black mt-1" style="color:var(--text)">Pro <span style="color:var(--accent)">·</span> $49/mo</h2>
+          </div>
+          <button onclick="toast('Plan upgrade coming soon','info')" class="px-4 py-2 rounded-xl text-xs font-bold text-white hover:opacity-90" style="background:var(--accent)">Upgrade</button>
+        </div>
+        <div class="flex items-center gap-4">
+          <div>
+            <p class="text-[9px] font-black uppercase tracking-widest mb-1" style="color:var(--muted)">Credits Used</p>
+            <div class="w-48 rounded-full h-2" style="background:var(--border)">
+              <div class="progress-bar" style="width:${Math.round((userProfile.credits/10000)*100)}%;height:100%"></div>
+            </div>
+            <p class="mono text-[10px] mt-1" style="color:var(--muted)">${(10000 - userProfile.credits).toLocaleString()} / 10,000</p>
+          </div>
+          <div class="pl-4" style="border-left:1px solid var(--border)">
+            <p class="text-[9px] font-black uppercase tracking-widest mb-1" style="color:var(--muted)">Available</p>
+            <p class="text-xs font-bold" id="billing-credits-val" style="color:var(--accent)">${userProfile.credits.toLocaleString()} credits</p>
+          </div>
+        </div>
+      </div>
+      <!-- Top-up -->
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+        <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Buy Credits</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          ${[[1000,'$5'],[5000,'$20'],[10000,'$35'],[25000,'$75']].map(([c,p])=>`
+            <button onclick="toast('${c.toLocaleString()} credits added!','success');credits+=${c};document.getElementById('credits-display').innerText=credits.toLocaleString()"
+              class="rounded-xl p-4 text-center transition-all hover:opacity-80" style="background:var(--surface2);border:1px solid var(--border)">
+              <p class="mono text-xl font-black" style="color:var(--accent)">${c.toLocaleString()}</p>
+              <p class="text-[9px] font-black uppercase tracking-widest mt-1" style="color:var(--muted)">credits</p>
+              <p class="text-sm font-bold mt-2" style="color:var(--text)">${p}</p>
+            </button>`).join('')}
+        </div>
+      </div>
+      <!-- History -->
+      <div class="rounded-2xl overflow-hidden" style="background:var(--surface);border:1px solid var(--border)">
+        <div class="px-5 py-3" style="border-bottom:1px solid var(--border)"><h3 class="text-sm font-bold" style="color:var(--text)">Payment History</h3></div>
+        ${[
+          {d:'Mar 6, 2026', desc:'Pro Plan — Monthly',       amt:'$49.00', status:'Paid'},
+          {d:'Feb 6, 2026', desc:'Pro Plan — Monthly',       amt:'$49.00', status:'Paid'},
+          {d:'Jan 15, 2026',desc:'Top-up · 5,000 credits',  amt:'$20.00', status:'Paid'},
+          {d:'Jan 6, 2026', desc:'Pro Plan — Monthly',       amt:'$49.00', status:'Paid'},
+        ].map(h=>`
+          <div class="flex items-center justify-between px-5 py-3.5" style="border-bottom:1px solid var(--border)20">
+            <div>
+              <p class="text-xs font-bold" style="color:var(--text)">${h.desc}</p>
+              <p class="text-[9px] mt-0.5" style="color:var(--muted)">${h.d}</p>
+            </div>
+            <div class="text-right">
+              <p class="mono text-xs font-bold" style="color:var(--text)">${h.amt}</p>
+              ${statusBadge(h.status)}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function renderSettings() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-5 max-w-2xl">
+      <h1 class="text-xl font-bold" style="color:var(--text)">Settings</h1>
+      <!-- API Keys -->
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+        <h3 class="text-sm font-bold mb-4" style="color:var(--text)">API Configuration</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">SMS Provider</label>
+            <select id="set-provider" class="w-full rounded-xl px-4 py-2.5 text-sm">
+              ${['Twilio', "Africa's Talking", 'Vonage', 'MessageBird'].map(p => `<option ${userProfile.sms_provider===p?'selected':''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">API Key</label>
+            <div class="flex gap-2">
+              <input id="set-apikey" type="password" value="${userProfile.api_key || ''}" class="flex-1 rounded-xl px-4 py-2.5 text-sm mono"/>
+              <button onclick="toast('API key copied','success')" class="px-3 py-2 rounded-xl text-xs font-bold hover:opacity-80" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Default Sender ID</label>
+            <input id="set-senderid" type="text" value="${userProfile.sender_id || 'PingSend'}" class="w-full rounded-xl px-4 py-2.5 text-sm"/>
+          </div>
+        </div>
+      </div>
+      <!-- Opt-out -->
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+        <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Opt-out & Compliance</h3>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--surface2);border:1px solid var(--border)">
+            <div>
+              <p class="text-xs font-bold" style="color:var(--text)">Auto-remove on STOP reply</p>
+              <p class="text-[9px] mt-0.5" style="color:var(--muted)">Automatically opt-out contacts who reply STOP</p>
+            </div>
+            <button onclick="userProfile.opt_out_stop = !userProfile.opt_out_stop; renderSettings()" class="w-9 h-5 rounded-full relative transition-colors" style="background:${userProfile.opt_out_stop?'var(--accent)':'var(--border)'}">
+              <div class="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow-sm" style="${userProfile.opt_out_stop?'right:0.5rem':'left:0.5rem'}"></div>
+            </button>
+          </div>
+          <div>
+            <label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Opt-out Footer</label>
+            <input id="set-footer" type="text" value="${userProfile.opt_out_footer || 'Reply STOP to unsubscribe'}" class="w-full rounded-xl px-4 py-2.5 text-sm"/>
+          </div>
+        </div>
+      </div>
+      <!-- Account -->
+      <div class="rounded-2xl p-5" style="background:var(--surface);border:1px solid var(--border)">
+        <h3 class="text-sm font-bold mb-4" style="color:var(--text)">Account</h3>
+        <div class="space-y-3">
+          <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Business Name</label>
+            <input id="set-biz" type="text" value="${userProfile.business_name || ''}" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+          <div><label class="text-[9px] font-black uppercase tracking-widest block mb-1.5" style="color:var(--muted)">Email Address</label>
+            <input id="set-email" type="email" value="${userProfile.email || ''}" class="w-full rounded-xl px-4 py-2.5 text-sm"/></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button onclick="navigateTo('dashboard')" class="px-4 py-2 rounded-xl text-xs font-bold hover:opacity-80" style="border:1px solid var(--border);color:var(--muted)">Discard</button>
+        <button onclick="saveSettings()" class="px-5 py-2 rounded-xl text-xs font-bold text-white hover:opacity-90" style="background:var(--accent)">Save Changes</button>
+      </div>
+    </div>`;
+  lucide.createIcons();
+}
+
+function saveSettings() {
+  const data = {
+    business_name: document.getElementById('set-biz').value.trim(),
+    email: document.getElementById('set-email').value.trim(),
+    sms_provider: document.getElementById('set-provider').value,
+    api_key: document.getElementById('set-apikey').value.trim(),
+    sender_id: document.getElementById('set-senderid').value.trim(),
+    opt_out_stop: userProfile.opt_out_stop,
+    opt_out_footer: document.getElementById('set-footer').value.trim()
+  };
+
+  toast('Saving settings...', 'info');
+  fetch('index.php?api=settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success) {
+      userProfile = { ...userProfile, ...data };
+      toast('Settings saved', 'success');
+      // Update dynamic elements
+      const nameStr = `${userProfile.first_name} ${userProfile.last_name}`;
+      document.querySelectorAll('.flex.items-center.gap-2.pl-3 p.text-\\\\[11px\\\\]').forEach(el => el.innerText = nameStr);
+    } else {
+      toast(res.error || 'Failed to save', 'error');
+    }
+  }).catch(() => toast('Network error', 'error'));
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+let currentTheme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', currentTheme);
+
+function updateThemeIcons() {
+  const sun = document.getElementById('icon-sun');
+  const moon = document.getElementById('icon-moon');
+  if(!sun || !moon) return;
+  if(currentTheme === 'light') { sun.classList.remove('hide'); moon.classList.add('hide'); }
+  else { sun.classList.add('hide'); moon.classList.remove('hide'); }
+}
+
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  localStorage.setItem('theme', currentTheme);
+  updateThemeIcons();
+  
+  // Re-render the current view so charts pull new CSS variables
+  if(['dashboard','analytics'].includes(activeNav)) {
+    renderPage();
+  }
+}
+
+window.onload = async () => {
+  try {
+    const res = await fetch('index.php?api=dashboard');
+    if (res.status === 401) { window.location.href = 'auth.html'; return; }
+    if (res.status === 200) {
+      const data = await res.json();
+      userProfile = data.user;
+      credits = userProfile?.credits || 0;
+      contacts = data.contacts || [];
+      campaigns = data.campaigns || [];
+      templates = data.templates || [];
+      notifications = data.notifications || [];
+      
+      const uniqueGroups = [...new Set(contacts.map(c => c.group))].filter(Boolean);
+      groups = ["All Contacts", ...uniqueGroups];
+
+      const nameStr = `${userProfile.first_name} ${userProfile.last_name}`;
+      const initials = ((userProfile.first_name?.[0] || '') + (userProfile.last_name?.[0] || '')).toUpperCase();
+      
+      const elInitials = document.querySelector('[onclick="toggleProfile()"] .w-7.h-7');
+      if (elInitials) elInitials.innerText = initials;
+      const elName = document.querySelector('[onclick="toggleProfile()"] .hidden.md\\:block p:first-child');
+      if (elName) elName.innerText = nameStr;
+      
+      const elCredits = document.getElementById('credits-display');
+      if (elCredits) elCredits.innerText = credits.toLocaleString();
+    }
+  } catch (err) {
+    console.error(err);
+    toast('Error loading dashboard data', 'error');
+  }
+
+  renderNav();
+  renderPage();
+  renderNotifs();
+  updateThemeIcons();
+  lucide.createIcons();
+  document.addEventListener('click', e => {
+    const ndd = document.getElementById('notif-dropdown');
+    const pdd = document.getElementById('profile-dropdown');
+    
+    if (!ndd.classList.contains('hide') && !ndd.contains(e.target) && !e.target.closest('[onclick="toggleNotifs()"]')) {
+      ndd.classList.add('hide');
+    }
+    if (!pdd.classList.contains('hide') && !pdd.contains(e.target) && !e.target.closest('[onclick="toggleProfile()"]')) {
+      pdd.classList.add('hide');
+    }
+  });
+};
+</script>
+</body>
+</html>

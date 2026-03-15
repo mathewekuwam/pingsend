@@ -1,0 +1,16 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /PingSend/
+
+    # Redirect .html to extension-less
+    RewriteCond %{THE_REQUEST} /([^/]+)\.html [NC]
+    RewriteRule ^ %1 [L,R=301]
+
+    # Handle /auth and /dashboard by serving index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(auth|dashboard)$ index.php [L,QSA]
+    
+    # Optional: also allow extension-less for others if needed via index.php
+    # RewriteRule ^(.*)$ index.php [L,QSA]
+</IfModule>

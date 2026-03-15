@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PingSend — Login</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f97316'/%3E%3Cpath d='M24 8l-10 10M24 8l-6 16-3-7-7-3 16-6z' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: 'Sora', sans-serif;
+        }
+
+        .hide {
+            display: none !important;
+        }
+
+        :root {
+            --accent: #f97316;
+            --accent-muted: #f9731630;
+            --bg: #0c0c0f;
+            --surface: #131318;
+            --surface2: #1a1a22;
+            --border: #1f1f2e;
+            --text: #e8e8f0;
+            --muted: #55556a;
+            --muted-light: #94a3b8;
+            --green: #22c55e;
+            --green-bg: #052e16;
+            --green-border: #14532d;
+            --red: #ef4444;
+            --red-bg: #1c0a0a;
+            --red-border: #7f1d1d;
+            --card-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            --grid-dot: #1f1f2e;
+        }
+
+        :root[data-theme="light"] {
+            --accent: #f97316;
+            --accent-muted: #f9731618;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --surface2: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #64748b;
+            --muted-light: #64748b;
+            --green: #16a34a;
+            --green-bg: #f0fdf4;
+            --green-border: #bbf7d0;
+            --red: #dc2626;
+            --red-bg: #fef2f2;
+            --red-border: #fecaca;
+            --card-shadow: 0 25px 60px rgba(0, 0, 0, 0.10);
+            --grid-dot: #e2e8f0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.25s, color 0.25s;
+        }
+
+        ::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 99px;
+        }
+
+        .mono {
+            font-family: 'Space Mono', monospace;
+        }
+
+        .accent-glow {
+            box-shadow: 0 0 28px rgba(249, 115, 22, 0.30);
+        }
+
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--card-shadow);
+        }
+
+        input,
+        select,
+        textarea {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            outline: none;
+            font-family: 'Sora', sans-serif;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-muted);
+        }
+
+        input::placeholder {
+            color: var(--muted);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card-animate {
+            animation: fadeUp 0.35s ease-out forwards;
+        }
+
+        /* Dot grid background */
+        .dot-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Gradient blobs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.12;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        :root[data-theme="light"] .blob {
+            opacity: 0.08;
+        }
+
+        .blob-orange {
+            background: #f97316;
+            width: 520px;
+            height: 520px;
+            top: -140px;
+            right: -120px;
+        }
+
+        .blob-blue {
+            background: #3b82f6;
+            width: 400px;
+            height: 400px;
+            bottom: -100px;
+            left: -100px;
+        }
+
+        /* Strength bar */
+        .strength-bar {
+            height: 3px;
+            border-radius: 99px;
+            transition: width 0.4s, background 0.4s;
+        }
+
+        /* Dark / Light toggle pill */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 99px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--muted);
+            transition: all 0.2s;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .divider {
+            position: relative;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .divider span {
+            position: relative;
+            padding: 0 12px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            background: var(--surface);
+            color: var(--muted);
+        }
+
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.18s;
+            width: 100%;
+        }
+
+        .social-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: var(--accent-muted);
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .progress-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--border);
+            transition: all 0.3s;
+        }
+
+        .progress-dot.active {
+            background: var(--accent);
+            width: 18px;
+            border-radius: 99px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background Effects -->
+    <div class="dot-grid"></div>
+    <div class="blob blob-orange"></div>
+    <div class="blob blob-blue"></div>
+
+    <!-- Top Bar -->
+    <header
+        style="position:fixed;top:0;left:0;right:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);">
+        <div
+            style="max-width:1100px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;">
+            <!-- Logo -->
+            <a href="#" onclick="showView('login')"
+                style="display:flex;align-items:center;gap:8px;text-decoration:none;">
+                <div
+                    style="width:28px;height:28px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;">
+                    <i data-lucide="send" style="width:14px;height:14px;color:white;"></i>
+                </div>
+                <span style="font-weight:800;font-size:15px;color:var(--text);">Ping<span
+                        style="color:var(--accent);">Send</span></span>
+            </a>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="theme-toggle" id="theme-btn">
+                    <i data-lucide="moon" id="icon-moon" class="w-3 h-3" style="width:13px;height:13px;"></i>
+                    <i data-lucide="sun" id="icon-sun" class="w-3 h-3 hide" style="width:13px;height:13px;"></i>
+                    <span id="theme-label">Dark</span>
+                </button>
+                <!-- Nav links -->
+                <div id="nav-login-link" style="display:none;"><a href="#" onclick="showView('login')"
+                        style="font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;padding:6px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);">Sign
+                        in</a></div>
+                <div id="nav-register-link" style="display:none;"><a href="#" onclick="showView('register')"
+                        style="font-size:12px;font-weight:700;color:white;text-decoration:none;padding:6px 14px;border-radius:10px;background:var(--accent);">Get
+                        started</a></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main content -->
+    <div
+        style="min-height:100vh;padding-top:56px;display:flex;align-items:center;justify-content:center;padding-bottom:40px;position:relative;z-index:1;">
+        <div style="width:100%;max-width:420px;padding:24px 16px;" id="auth-container">
+            <!-- Views injected here -->
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container"
+        style="position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none;">
+    </div>
+
+    <script>
+        // ── STATE ─────────────────────────────────────────────────────────────────────
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+        let currentView = 'login';
+        let regStep = 1;
+
+        document.documentElement.setAttribute('data-theme', currentTheme);
+
+        // ── THEME ─────────────────────────────────────────────────────────────────────
+        function toggleTheme() {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            localStorage.setItem('theme', currentTheme);
+            updateThemeBtn();
+        }
+        function updateThemeBtn() {
+            const moon = document.getElementById('icon-moon');
+            const sun = document.getElementById('icon-sun');
+            const label = document.getElementById('theme-label');
+            if (!moon) return;
+            if (currentTheme === 'light') {
+                moon.classList.add('hide'); sun.classList.remove('hide');
+                if (label) label.textContent = 'Light';
+            } else {
+                moon.classList.remove('hide'); sun.classList.add('hide');
+                if (label) label.textContent = 'Dark';
+            }
+        }
+
+        // ── TOAST ─────────────────────────────────────────────────────────────────────
+        function toast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const id = Date.now();
+            const styles = {
+                success: `background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)`,
+                error: `background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)`,
+                info: `background:var(--surface);border:1px solid var(--border);color:var(--text)`,
+            };
+            const icons = { success: 'check-circle', error: 'alert-circle', info: 'info' };
+            const el = document.createElement('div');
+            el.id = `t-${id}`;
+            el.style.cssText = `${styles[type] || styles.info};padding:10px 14px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;pointer-events:auto;box-shadow:0 4px 20px rgba(0,0,0,0.2);animation:fadeUp 0.25s ease-out forwards;`;
+            el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" style="width:14px;height:14px;flex-shrink:0;"></i><span>${msg}</span>`;
+            c.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => { const x = document.getElementById(`t-${id}`); if (x) { x.style.opacity = '0'; x.style.transform = 'translateY(8px)'; x.style.transition = 'all .2s'; setTimeout(() => x.remove(), 200); } }, 3500);
+        }
+
+        // ── NAV ───────────────────────────────────────────────────────────────────────
+        function showView(v) {
+            currentView = v;
+            const loginLink = document.getElementById('nav-login-link');
+            const registerLink = document.getElementById('nav-register-link');
+            if (v === 'login') { loginLink.style.display = 'none'; registerLink.style.display = 'block'; }
+            else if (v === 'register') { loginLink.style.display = 'block'; registerLink.style.display = 'none'; }
+            else { loginLink.style.display = 'block'; registerLink.style.display = 'block'; }
+
+            const c = document.getElementById('auth-container');
+            c.style.opacity = '0'; c.style.transform = 'translateY(10px)';
+            setTimeout(() => {
+                renderView(v);
+                c.style.transition = 'all 0.3s ease-out';
+                c.style.opacity = '1';
+                c.style.transform = 'translateY(0)';
+                lucide.createIcons();
+                updateThemeBtn();
+            }, 120);
+        }
+
+        function renderView(v) {
+            document.title = v === 'login' ? 'PingSend — Sign In' : v === 'register' ? 'PingSend — Create Account' : 'PingSend — Reset Password';
+            const views = { login: renderLogin, register: renderRegister, forgot: renderForgot };
+            (views[v] || renderLogin)();
+        }
+
+        // ── PASSWORD STRENGTH ─────────────────────────────────────────────────────────
+        function passwordStrength(pw) {
+            let score = 0;
+            if (pw.length >= 8) score++;
+            if (pw.length >= 12) score++;
+            if (/[A-Z]/.test(pw)) score++;
+            if (/[0-9]/.test(pw)) score++;
+            if (/[^A-Za-z0-9]/.test(pw)) score++;
+            const labels = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
+            const colors = ['', '#ef4444', '#f59e0b', '#3b82f6', '#22c55e', '#22c55e'];
+            return { score, pct: Math.min(score / 5 * 100, 100), label: labels[score] || '', color: colors[score] || '' };
+        }
+
+        function updateStrength(pw) {
+            const s = passwordStrength(pw);
+            const bar = document.getElementById('strength-bar');
+            const label = document.getElementById('strength-label');
+            if (bar) { bar.style.width = s.pct + '%'; bar.style.background = s.color; }
+            if (label) { label.textContent = s.label; label.style.color = s.color; }
+        }
+
+        // ── EYE TOGGLE ────────────────────────────────────────────────────────────────
+        function toggleEye(inputId, btnId) {
+            const inp = document.getElementById(inputId);
+            const btn = document.getElementById(btnId);
+            if (!inp) return;
+            const shown = inp.type === 'text';
+            inp.type = shown ? 'password' : 'text';
+            btn.innerHTML = shown
+                ? `<i data-lucide="eye" style="width:14px;height:14px;"></i>`
+                : `<i data-lucide="eye-off" style="width:14px;height:14px;"></i>`;
+            lucide.createIcons();
+        }
+
+        // ────────────────────────────────────────────────────────────────────────────
+        // VIEWS
+        // ────────────────────────────────────────────────────────────────────────────
+
+        // ── LOGIN ─────────────────────────────────────────────────────────────────────
+        function renderLogin() {
+            document.getElementById('auth-container').innerHTML = `
+    <!-- Badge -->
+    <div style="display:flex;justify-content:center;margin-bottom:24px;">
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:99px;background:var(--accent-muted);border:1px solid var(--accent)30;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--accent);">
+        <span style="width:5px;height:5px;border-radius:50%;background:var(--accent);animation:pulse-dot 1.5s ease infinite;display:inline-block;"></span>
+        BULK SMS PLATFORM
+      </div>
+    </div>
+
+    <!-- Card -->
+    <div class="form-card card-animate" style="border-radius:24px;padding:2px;">
+      <div style="padding:28px 28px 24px;border-radius:23px;">
+        <h1 style="font-size:22px;font-weight:800;color:var(--text);margin:0 0 4px;">Welcome back</h1>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 24px;">Sign in to your PingSend account to continue</p>
+
+        <!-- Social -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+          <button class="social-btn" onclick="toast('Google sign-in coming soon','info')">
+            <svg width="14" height="14" viewBox="0 0 24 24"><path fill="#EA4335" d="M5.27 9.76A7.08 7.08 0 0 1 12 4.9c1.83 0 3.46.67 4.72 1.76L20.04 3.4A11.9 11.9 0 0 0 12 .02C7.31.02 3.25 2.83 1.28 6.9l3.99 2.86Z"/><path fill="#34A853" d="M16.04 18.01A7.08 7.08 0 0 1 12 19.1c-3.05 0-5.65-1.94-6.72-4.67l-3.99 2.88C3.26 21.18 7.31 24 12 24c2.93 0 5.64-.99 7.73-2.61l-3.69-3.38Z"/><path fill="#4285F4" d="M23.9 12.22c0-.77-.07-1.52-.2-2.24H12v4.47h6.7a5.79 5.79 0 0 1-2.48 3.77l3.69 3.38C22.07 19.52 23.9 16.1 23.9 12.22Z"/><path fill="#FBBC04" d="M5.28 14.43A7.12 7.12 0 0 1 4.9 12c0-.85.15-1.67.38-2.44L1.28 6.9A11.94 11.94 0 0 0 0 12c0 1.93.46 3.75 1.28 5.35l3.99-2.92Z"/></svg>
+            Google
+          </button>
+          <button class="social-btn" onclick="toast('GitHub sign-in coming soon','info')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3A12 12 0 0 0 0 12.3c0 5.3 3.44 9.8 8.2 11.4.6.1.82-.26.82-.58v-2.02c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.75-1.34-1.75-1.09-.75.08-.74.08-.74 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.68.82.56C20.56 22.1 24 17.6 24 12.3A12 12 0 0 0 12 .3Z"/></svg>
+            GitHub
+          </button>
+        </div>
+
+        <div class="divider"><span>OR CONTINUE WITH EMAIL</span></div>
+
+        <!-- Form -->
+        <form onsubmit="handleLogin(event)" style="display:flex;flex-direction:column;gap:14px;">
+          <!-- Email -->
+          <div>
+            <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Email Address</label>
+            <div style="position:relative;">
+              <i data-lucide="mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+              <input id="login-email" type="email" placeholder="amara@company.io" required
+                style="width:100%;padding:11px 14px 11px 36px;border-radius:12px;font-size:13px;">
+            </div>
+          </div>
+          <!-- Password -->
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <label style="font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;">Password</label>
+              <a href="#" onclick="showView('forgot');return false;" style="font-size:10px;font-weight:700;color:var(--accent);text-decoration:none;">Forgot?</a>
+            </div>
+            <div style="position:relative;">
+              <i data-lucide="lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+              <input id="login-pw" type="password" placeholder="••••••••••" required
+                style="width:100%;padding:11px 40px 11px 36px;border-radius:12px;font-size:13px;">
+              <button type="button" id="eye-login" onclick="toggleEye('login-pw','eye-login')"
+                style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:2px;">
+                <i data-lucide="eye" style="width:14px;height:14px;"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Remember me -->
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="remember" style="width:14px;height:14px;accent-color:var(--accent);border-radius:4px;">
+            <label for="remember" style="font-size:11px;color:var(--muted);cursor:pointer;">Remember me for 30 days</label>
+          </div>
+          <!-- Submit -->
+          <button type="submit" id="login-btn" class="accent-glow"
+            style="width:100%;padding:13px;border-radius:14px;background:var(--accent);color:white;font-size:13px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s;">
+            <i data-lucide="log-in" style="width:15px;height:15px;"></i>
+            Sign In
+          </button>
+        </form>
+
+        <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:18px 0 0;">
+          No account yet?
+          <a href="#" onclick="showView('register');return false;" style="color:var(--accent);font-weight:800;text-decoration:none;"> Create one free →</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Footer note -->
+    <p style="text-align:center;font-size:10px;color:var(--muted);margin-top:20px;opacity:.7;">
+      By signing in you agree to our <a href="#" style="color:var(--accent);text-decoration:none;">Terms</a> &amp; <a href="#" style="color:var(--accent);text-decoration:none;">Privacy Policy</a>
+    </p>`;
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.style.opacity = '.7';
+            btn.innerHTML = `<i data-lucide="loader" style="width:15px;height:15px;animation:spin .8s linear infinite;"></i> Signing in…`;
+            lucide.createIcons();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-pw').value;
+
+            fetch('index.php?api=login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            })
+            .then(r => r.json().then(data => ({ status: r.status, body: data })).catch(() => ({ status: r.status, body: { error: 'Unknown error' } })))
+            .then(({ status, body }) => {
+                if (status === 200 && body.success) {
+                    toast('✅ Signed in successfully! Redirecting…', 'success');
+                    setTimeout(() => { window.location.href = '/PingSend/dashboard'; }, 1000);
+                } else {
+                    toast(body.error || 'Login failed', 'error');
+                    btn.style.opacity = '1';
+                    btn.innerHTML = `<i data-lucide="log-in" style="width:15px;height:15px;"></i> Sign In`;
+                    lucide.createIcons();
+                }
+            })
+            .catch(err => {
+                toast('Network error', 'error');
+                btn.style.opacity = '1';
+                btn.innerHTML = `<i data-lucide="log-in" style="width:15px;height:15px;"></i> Sign In`;
+                lucide.createIcons();
+            });
+        }
+
+        // ── REGISTER ──────────────────────────────────────────────────────────────────
+        function renderRegister() {
+            regStep = 1;
+            document.getElementById('auth-container').innerHTML = `
+    <!-- Badge -->
+    <div style="display:flex;justify-content:center;margin-bottom:24px;">
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:99px;background:var(--accent-muted);border:1px solid var(--accent)30;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--accent);">
+        <i data-lucide="sparkles" style="width:11px;height:11px;"></i>
+        FREE 14-DAY TRIAL
+      </div>
+    </div>
+
+    <div class="form-card card-animate" style="border-radius:24px;">
+      <div style="padding:28px 28px 24px;">
+        <!-- Steps -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:22px;font-weight:800;color:var(--text);margin:0 0 3px;" id="reg-title">Create your account</h1>
+            <p style="font-size:11px;color:var(--muted);margin:0;" id="reg-sub">Step 1 of 2 — Account details</p>
+          </div>
+          <div class="progress-dots">
+            <div class="progress-dot active" id="dot1"></div>
+            <div class="progress-dot" id="dot2"></div>
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="reg-step1">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">First Name</label>
+                <input id="reg-fname" type="text" placeholder="Amara" style="width:100%;padding:10px 12px;border-radius:12px;font-size:13px;">
+              </div>
+              <div>
+                <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Last Name</label>
+                <input id="reg-lname" type="text" placeholder="Osei" style="width:100%;padding:10px 12px;border-radius:12px;font-size:13px;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Work Email</label>
+              <div style="position:relative;">
+                <i data-lucide="mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+                <input id="reg-email" type="email" placeholder="amara@company.io" style="width:100%;padding:10px 14px 10px 36px;border-radius:12px;font-size:13px;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Password</label>
+              <div style="position:relative;">
+                <i data-lucide="lock" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+                <input id="reg-pw" type="password" placeholder="Create a strong password" oninput="updateStrength(this.value)"
+                  style="width:100%;padding:10px 40px 10px 36px;border-radius:12px;font-size:13px;">
+                <button type="button" id="eye-reg" onclick="toggleEye('reg-pw','eye-reg')"
+                  style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);padding:2px;">
+                  <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                </button>
+              </div>
+              <!-- Strength bar -->
+              <div style="margin-top:8px;">
+                <div style="width:100%;height:3px;border-radius:99px;background:var(--border);">
+                  <div class="strength-bar" id="strength-bar" style="width:0%;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:4px;">
+                  <span style="font-size:9px;color:var(--muted);">Password strength</span>
+                  <span id="strength-label" style="font-size:9px;font-weight:800;"></span>
+                </div>
+              </div>
+            </div>
+            <button onclick="regNext()" class="accent-glow"
+              style="width:100%;padding:13px;border-radius:14px;background:var(--accent);color:white;font-size:13px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s;margin-top:4px;">
+              Continue <i data-lucide="arrow-right" style="width:15px;height:15px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="reg-step2" class="hide">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+              <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Business / Organisation Name</label>
+              <div style="position:relative;">
+                <i data-lucide="building-2" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+                <input id="reg-biz" type="text" placeholder="TalentHub Inc." style="width:100%;padding:10px 14px 10px 36px;border-radius:12px;font-size:13px;">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Expected SMS Volume / Month</label>
+              <select id="reg-volume" style="width:100%;padding:10px 14px;border-radius:12px;font-size:13px;">
+                <option>Under 1,000</option>
+                <option>1,000 – 10,000</option>
+                <option>10,000 – 50,000</option>
+                <option>50,000 – 200,000</option>
+                <option>200,000+</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Use Case</label>
+              <select id="reg-usecase" style="width:100%;padding:10px 14px;border-radius:12px;font-size:13px;">
+                <option>Marketing &amp; Promotions</option>
+                <option>Transactional / OTP</option>
+                <option>Appointment Reminders</option>
+                <option>Customer Support</option>
+                <option>Internal Alerts</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <!-- Terms -->
+            <div style="display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);">
+              <input type="checkbox" id="reg-terms" style="width:14px;height:14px;accent-color:var(--accent);margin-top:1px;flex-shrink:0;">
+              <label for="reg-terms" style="font-size:10px;color:var(--muted);cursor:pointer;line-height:1.5;">
+                I agree to PingSend's <a href="#" style="color:var(--accent);font-weight:700;text-decoration:none;">Terms of Service</a> and <a href="#" style="color:var(--accent);font-weight:700;text-decoration:none;">Privacy Policy</a>. I understand my data will be processed as described.
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button onclick="regBack()"
+                style="flex:1;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;">
+                <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Back
+              </button>
+              <button onclick="handleRegister()" class="accent-glow"
+                style="flex:2;padding:12px;border-radius:14px;background:var(--accent);color:white;font-size:13px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+                <i data-lucide="user-check" style="width:15px;height:15px;"></i>
+                Create Account
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:18px 0 0;">
+          Already have an account?
+          <a href="#" onclick="showView('login');return false;" style="color:var(--accent);font-weight:800;text-decoration:none;"> Sign in →</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Trust badges -->
+    <div style="display:flex;justify-content:center;gap:20px;margin-top:20px;flex-wrap:wrap;">
+      ${[['shield-check', 'SOC 2 Type II'], ['lock', '256-bit SSL'], ['zap', '99.9% Uptime']].map(([ic, lab]) => `
+        <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);">
+          <i data-lucide="${ic}" style="width:12px;height:12px;color:var(--accent);"></i>${lab}
+        </div>`).join('')}
+    </div>`;
+        }
+
+        function regNext() {
+            const fname = document.getElementById('reg-fname')?.value.trim();
+            const lname = document.getElementById('reg-lname')?.value.trim();
+            const email = document.getElementById('reg-email')?.value.trim();
+            const pw = document.getElementById('reg-pw')?.value;
+            if (!fname || !lname) { toast('Please enter your full name', 'error'); return; }
+            if (!email) { toast('Please enter a valid email', 'error'); return; }
+            if (!pw || pw.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+
+            document.getElementById('reg-step1').classList.add('hide');
+            document.getElementById('reg-step2').classList.remove('hide');
+            document.getElementById('reg-title').textContent = 'About your business';
+            document.getElementById('reg-sub').textContent = 'Step 2 of 2 — Business details';
+            document.getElementById('dot1').classList.remove('active');
+            document.getElementById('dot2').classList.add('active');
+            lucide.createIcons();
+        }
+
+        function regBack() {
+            document.getElementById('reg-step2').classList.add('hide');
+            document.getElementById('reg-step1').classList.remove('hide');
+            document.getElementById('reg-title').textContent = 'Create your account';
+            document.getElementById('reg-sub').textContent = 'Step 1 of 2 — Account details';
+            document.getElementById('dot2').classList.remove('active');
+            document.getElementById('dot1').classList.add('active');
+            lucide.createIcons();
+        }
+
+        function handleRegister() {
+            if (!document.getElementById('reg-terms')?.checked) {
+                toast('Please accept the terms to continue', 'error'); return;
+            }
+            toast('Creating your account…', 'info');
+            
+            const first_name = document.getElementById('reg-fname').value;
+            const last_name = document.getElementById('reg-lname').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-pw').value;
+            const business_name = document.getElementById('reg-biz').value;
+            const sms_volume = document.getElementById('reg-volume').value;
+            const use_case = document.getElementById('reg-usecase').value;
+
+            fetch('index.php?api=register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ first_name, last_name, email, password, business_name, sms_volume, use_case })
+            })
+            .then(r => r.json().then(data => ({ status: r.status, body: data })).catch(() => ({ status: r.status, body: { error: 'Unknown error' } })))
+            .then(({ status, body }) => {
+                if (status === 200 && body.success) {
+                    toast('🎉 Account created! Redirecting to dashboard…', 'success');
+                    setTimeout(() => { window.location.href = '/PingSend/dashboard'; }, 1000);
+                } else {
+                    toast(body.error || 'Registration failed', 'error');
+                }
+            })
+            .catch(err => {
+                toast('Network error', 'error');
+            });
+        }
+
+        // ── FORGOT PASSWORD ───────────────────────────────────────────────────────────
+        function renderForgot() {
+            document.getElementById('auth-container').innerHTML = `
+    <div style="display:flex;justify-content:center;margin-bottom:24px;">
+      <div style="width:56px;height:56px;border-radius:18px;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(249,115,22,0.3);">
+        <i data-lucide="key-round" style="width:24px;height:24px;color:white;"></i>
+      </div>
+    </div>
+
+    <div class="form-card card-animate" style="border-radius:24px;">
+      <div style="padding:28px 28px 24px;" id="forgot-body">
+        <h1 style="font-size:22px;font-weight:800;color:var(--text);margin:0 0 4px;">Reset your password</h1>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 24px;">Enter the email you registered with and we'll send you a reset link within minutes.</p>
+
+        <form onsubmit="handleForgot(event)" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <label style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Email Address</label>
+            <div style="position:relative;">
+              <i data-lucide="mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none;"></i>
+              <input id="forgot-email" type="email" placeholder="amara@company.io" required
+                style="width:100%;padding:11px 14px 11px 36px;border-radius:12px;font-size:13px;">
+            </div>
+          </div>
+          <button type="submit" id="forgot-btn" class="accent-glow"
+            style="width:100%;padding:13px;border-radius:14px;background:var(--accent);color:white;font-size:13px;font-weight:800;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s;">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            Send Reset Link
+          </button>
+        </form>
+
+        <div style="text-align:center;margin-top:18px;">
+          <a href="#" onclick="showView('login');return false;" style="font-size:11px;font-weight:700;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
+            <i data-lucide="arrow-left" style="width:12px;height:12px;"></i>
+            Back to sign in
+          </a>
+        </div>
+      </div>
+    </div>`;
+        }
+
+        function handleForgot(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email')?.value.trim();
+            const btn = document.getElementById('forgot-btn');
+            btn.style.opacity = '.7';
+            btn.innerHTML = `<i data-lucide="loader" style="width:15px;height:15px;animation:spin .8s linear infinite;"></i> Sending…`;
+            lucide.createIcons();
+            
+            fetch('index.php?api=forgot-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            })
+            .then(() => {
+                // Show success state
+                document.getElementById('forgot-body').innerHTML = `
+      <div style="text-align:center;padding:16px 0;">
+        <div style="width:56px;height:56px;border-radius:18px;background:var(--green-bg);border:1px solid var(--green-border);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+          <i data-lucide="mail-check" style="width:24px;height:24px;color:var(--green);"></i>
+        </div>
+        <h2 style="font-size:18px;font-weight:800;color:var(--text);margin:0 0 8px;">Check your inbox</h2>
+        <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 20px;">
+          We've sent a password reset link to<br>
+          <strong style="color:var(--text);">${email}</strong>.<br>
+          The link expires in 30 minutes.
+        </p>
+        <div style="padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);font-size:11px;color:var(--muted);margin-bottom:20px;text-align:left;">
+          <strong style="color:var(--text);display:block;margin-bottom:4px;">Didn't receive it?</strong>
+          Check your spam folder or
+          <a href="#" onclick="showView('forgot');return false;" style="color:var(--accent);font-weight:700;text-decoration:none;">try again with a different email</a>.
+        </div>
+        <a href="#" onclick="showView('login');return false;"
+          style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);text-decoration:none;">
+          <i data-lucide="arrow-left" style="width:13px;height:13px;"></i>
+          Back to sign in
+        </a>
+      </div>`;
+                lucide.createIcons();
+            }, 1800);
+        }
+
+        // ── INIT ───────────────────────────────────────────────────────────────────────
+        window.onload = () => {
+            updateThemeBtn();
+            showView('login');
+        };
+
+        // Spin keyframe for loader
+        const style = document.createElement('style');
+        style.textContent = `@keyframes spin { to { transform: rotate(360deg); } } @keyframes pulse-dot { 0%,100%{opacity:1;}50%{opacity:.3;} }`;
+        document.head.appendChild(style);
+    </script>
+</body>
+
+</html>

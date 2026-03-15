@@ -1,0 +1,12 @@
+# Scratch files
+# drop.php
+patch_dashboard.py
+# test_api.py
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+error_log
+php_errors.log
